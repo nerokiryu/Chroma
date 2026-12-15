@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chroma — Atelier d’indices</title>
+  <meta name="description" content="Créez des indices cachés imprimables pour « Couleurs &amp; Caste » : quatre messages secrets dans une seule image A6, révélés par des filtres colorés.">
+  <link rel="stylesheet" href="css/app.css?v=18">
+  <style id="print-page-style">@page { size: 210mm 297mm; margin: 0; }</style>
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="sidebar">
+      <a class="brand" href="#atelier" aria-label="Chroma — accueil">
+        <svg class="brand-icon" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+          <rect x="2" y="2" width="28" height="28" rx="8" fill="#6854c6"/>
+          <path d="M16 7 25 16 16 25 7 16Z" fill="#fff" opacity=".95"/>
+          <path d="M16 12 20 16 16 20 12 16Z" fill="#6854c6"/>
+        </svg>
+        <span class="brand-name">chroma<span class="brand-dot">.</span></span>
+      </a>
+      <nav class="nav" aria-label="Navigation principale">
+        <a class="nav-link" href="#atelier" data-view="atelier">
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 4h14v9H3z M7 16h6 M10 13v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Atelier d’indices
+        </a>
+        <a class="nav-link" href="#mode-emploi" data-view="aide">
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 3h9l3 3v11H4z M7 8h6 M7 11h6 M7 14h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Mode d’emploi
+        </a>
+      </nav>
+      <div class="sidebar-foot">
+        <p class="storage-status" id="storage-status" role="status">Enregistrement local…</p>
+        <p class="sidebar-note">Outil hors ligne pour « Couleurs &amp; Caste ». Rien n’est envoyé sur Internet.</p>
+      </div>
+    </aside>
+
+    <main class="main" id="main">
+      <!-- ============================ Atelier ============================ -->
+      <section class="view" id="view-atelier" aria-labelledby="atelier-title">
+        <header class="page-head">
+          <div>
+            <h1 id="atelier-title">Atelier d’indices</h1>
+            <p class="lede">Composez vos messages. Brouillez les pistes. Révélez l’invisible.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn" id="btn-new">Nouveau projet</button>
+            <button type="button" class="btn" id="btn-import">Importer un projet</button>
+            <button type="button" class="btn" id="btn-export-json">Exporter le projet (JSON)</button>
+            <input type="file" id="file-import" accept="application/json,.json" hidden>
+          </div>
+        </header>
+
+        <div class="image-bar">
+          <div class="image-tabs" id="image-tabs" role="tablist" aria-label="Images du projet"></div>
+          <button type="button" class="btn btn-small" id="btn-image-add">+ Ajouter une image</button>
+          <button type="button" class="btn btn-small" id="btn-image-remove">Supprimer cette image</button>
+          <p class="hint">Jusqu’à quatre images par projet, une par onglet : chacune a son titre, sa référence, ses messages et son motif de camouflage. Les réglages des filtres, la densité du camouflage, le contraste et le coin coupé sont communs à toutes. La planche A4 « 4 images joueurs » imprime les images des onglets sur une même feuille.</p>
+        </div>
+
+        <div class="workspace" id="workspace" role="tabpanel">
+          <!-- ---------------------- Settings column ---------------------- -->
+          <div class="settings">
+            <section class="panel" aria-labelledby="panel-doc">
+              <h2 id="panel-doc">Document <span class="scope" data-scope="image" hidden></span></h2>
+              <div class="field-row">
+                <div class="field grow">
+                  <label for="doc-title">Titre du document</label>
+                  <input type="text" id="doc-title" maxlength="60" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label for="doc-reference">Référence</label>
+                  <input type="text" id="doc-reference" maxlength="24" autocomplete="off">
+                </div>
+              </div>
+              <p class="hint">Titre et référence sont imprimés en clair sur l’image. Laissez un champ vide pour ne pas l’imprimer.</p>
+            </section>
+
+            <section class="panel" aria-labelledby="panel-messages">
+              <h2 id="panel-messages">Messages secrets <span class="scope" data-scope="image" hidden></span></h2>
+              <p class="hint">Quatre messages, quatre emplacements distincts dans la même image. Choisir un emplacement déjà pris échange les deux messages.</p>
+              <div id="messages"></div>
+            </section>
+
+            <section class="panel" aria-labelledby="panel-pattern">
+              <h2 id="panel-pattern">Motif du camouflage <span class="scope" data-scope="image" hidden></span></h2>
+              <div class="field-row align-end">
+                <div class="field">
+                  <label for="seed">Graine du camouflage</label>
+                  <input type="number" id="seed" min="1" max="999999" step="1" inputmode="numeric">
+                </div>
+                <button type="button" class="btn" id="btn-reseed">Nouveau camouflage</button>
+              </div>
+              <p class="hint">La graine reproduit exactement le même motif. « Nouveau camouflage » change le motif sans toucher aux messages ni à leurs emplacements.</p>
+            </section>
+
+            <section class="panel" aria-labelledby="panel-filters">
+              <h2 id="panel-filters">Filtres : couleur et intensité <span class="scope" hidden>Toutes les images</span></h2>
+              <p class="hint">Indiquez la couleur réelle de chaque filtre, posé sur une feuille blanche. Le codage (teinte conseillée, camouflage, force du message) et la simulation sont recalculés d’après cette couleur.</p>
+              <p class="hint">« Intensité du message » se règle filtre par filtre, le vert comme les autres : augmentez-la si le texte reste pâle à travers le filtre, baissez-la s’il se devine sans filtre.</p>
+              <p class="hint">« Camouflage sous le message » : baissez-le si, à travers le vrai filtre, des taches colorées restent visibles et couvrent le texte. Un filtre réel laisse toujours passer un peu des couleurs qu’il devrait arrêter. À 0 %, le texte est net mais n’est plus caché sans filtre. Montez-le si le texte se lit sans filtre. Pour un filtre peu sélectif (le bleu ardoise par défaut), le curseur va jusqu’à 200 % : au-delà de 100 %, un motif coloré supplémentaire cache mieux le texte, mais reste en partie visible à travers le filtre.</p>
+              <div id="filter-colors" class="filter-colors"></div>
+              <button type="button" class="btn btn-small" id="btn-filter-reset">Rétablir les réglages d’origine des filtres</button>
+              <details class="measure" id="measure">
+                <summary>Mesurer un filtre (ou plusieurs filtres superposés) contre l’écran</summary>
+                <p class="hint">Estimer la couleur d’un filtre à l’œil est peu fiable, surtout s’il est pâle. Mesurez-la : posez le filtre, ou l’empilement de filtres, contre l’écran sur la moitié <strong>gauche</strong> de chaque bande. Réglez ensuite le curseur jusqu’à ce que la moitié droite, vue <strong>sans</strong> filtre, paraisse aussi sombre que la moitié gauche vue à travers le filtre. Faites-le pour les trois bandes, puis appliquez la mesure.</p>
+                <div id="measure-rows" class="measure-rows"></div>
+                <p class="measure-result"><span class="measure-swatch" id="measure-swatch" aria-hidden="true"></span><output id="measure-out"></output></p>
+                <p class="filter-note" id="measure-advice"></p>
+                <div class="field-row align-end">
+                  <div class="field">
+                    <label for="measure-target">Filtre à régler</label>
+                    <select id="measure-target"></select>
+                  </div>
+                  <button type="button" class="btn btn-small" id="btn-measure-apply">Appliquer cette mesure</button>
+                </div>
+                <p class="hint">La mesure vaut pour un essai à l’écran ; sur papier, les encres se comportent autrement : vérifiez avec la planche « Test filtres ». Un filtre utile laisse une bande claire et en rend au moins une autre presque noire. Si les trois bandes restent claires, superposez plusieurs épaisseurs du filtre, ou ajoutez-lui un filtre qui arrête la couleur restée claire, puis mesurez l’ensemble.</p>
+              </details>
+              <p class="hint">Le codage suit la couleur en continu. Seules les proportions de rouge, de vert et de bleu comptent : une variante plus claire ou plus foncée de la même teinte donne le même codage, et l’effet se voit surtout dans l’aperçu avec filtre. Une couleur relevée à l’œil ou en photo reste une estimation : validez toujours avec « Test filtres » imprimé.</p>
+            </section>
+
+            <section class="panel" aria-labelledby="panel-camo">
+              <h2 id="panel-camo">Camouflage et contraste <span class="scope" hidden>Toutes les images</span></h2>
+              <fieldset class="segmented" id="density-group">
+                <legend>Densité du camouflage</legend>
+              </fieldset>
+              <div class="field">
+                <label for="contrast">Contraste des messages <output id="contrast-out" for="contrast"></output></label>
+                <input type="range" id="contrast" min="20" max="100" step="1">
+                <p class="hint">Plus fort : plus lisible à travers le filtre, mais plus facile à deviner sans filtre.</p>
+              </div>
+            </section>
+
+            <section class="panel" aria-labelledby="panel-notch">
+              <h2 id="panel-notch">Coin coupé (détrompeur) <span class="scope" hidden>Toutes les images</span></h2>
+              <div class="field">
+                <label for="notch">Taille de la coupe en bas à gauche <output id="notch-out" for="notch"></output></label>
+                <input type="range" id="notch" min="3" max="15" step="0.5">
+              </div>
+              <p class="hint">Coupe à 45° : la même longueur est retirée sur le bord gauche et sur le bord bas. Imprimez à 100 %, coupez le long du pointillé et reportez exactement cette dimension sur votre lecteur. Sans coin correspondant dans le lecteur, rien n’impose le sens d’insertion de la carte.</p>
+            </section>
+
+            <section class="panel" aria-labelledby="panel-export">
+              <h2 id="panel-export">Export et impression</h2>
+              <p class="export-target">Document exporté : <strong id="export-target"></strong></p>
+              <div class="field-row align-end">
+                <div class="field">
+                  <label for="export-dpi">Résolution PNG</label>
+                  <select id="export-dpi">
+                    <option value="300">300 ppp (1240 × 1748 px)</option>
+                    <option value="600">600 ppp (2480 × 3496 px)</option>
+                  </select>
+                </div>
+                <button type="button" class="btn" id="btn-png">Télécharger PNG</button>
+                <button type="button" class="btn" id="btn-svg">Télécharger SVG</button>
+              </div>
+              <div class="field">
+                <label for="print-layout">Mise en page d’impression</label>
+                <select id="print-layout"></select>
+              </div>
+              <p class="hint" id="print-summary"></p>
+              <button type="button" class="btn btn-primary btn-wide" id="btn-print">Imprimer / PDF</button>
+              <p class="hint">Dans la boîte d’impression : échelle <strong>100 %</strong> (« Taille réelle »), marges « Aucune », sans en-têtes ni pieds de page.</p>
+              <div class="callout">
+                <strong>Texte en clair ou non ?</strong>
+                Les exports « Image codée » et « Test filtres » (PNG, SVG, impression) ne contiennent qu’une image aplatie : aucun texte sélectionnable. Le projet JSON et le « Corrigé MJ » contiennent volontairement les messages en clair : gardez-les pour l’organisation.
+              </div>
+            </section>
+          </div>
+
+          <!-- ---------------------- Preview column ----------------------- -->
+          <section class="panel preview" aria-labelledby="panel-preview">
+            <h2 id="panel-preview" class="visually-hidden">Aperçu</h2>
+            <div class="tabs" role="tablist" aria-label="Mode d’aperçu">
+              <button type="button" role="tab" class="tab" data-mode="encoded" id="tab-encoded" aria-controls="stage">Image codée</button>
+              <button type="button" role="tab" class="tab" data-mode="solution" id="tab-solution" aria-controls="stage">Corrigé MJ</button>
+              <button type="button" role="tab" class="tab" data-mode="calibration" id="tab-calibration" aria-controls="stage">Test filtres</button>
+            </div>
+
+            <p class="mode-note" id="mode-note"></p>
+
+            <div class="chips" id="filter-group" role="radiogroup" aria-labelledby="filter-legend">
+              <span class="chips-legend" id="filter-legend">Filtre simulé</span>
+            </div>
+
+            <div class="toggles">
+              <label class="check"><input type="checkbox" id="toggle-guides"> Afficher les emplacements — aperçu uniquement</label>
+              <label class="check"><input type="checkbox" id="toggle-enhance"> Renfort numérique du contraste — traitement d’écran, hors simulation optique</label>
+            </div>
+
+            <div class="stage" id="stage" role="tabpanel" tabindex="0">
+              <div class="sheet" id="sheet">
+                <canvas id="preview-canvas" width="1240" height="1748" role="img" aria-label="Aperçu de la feuille A6"></canvas>
+                <svg id="guides" class="guides" viewBox="0 0 105 148" aria-hidden="true" hidden></svg>
+                <div class="busy" id="busy" hidden>Calcul du camouflage…</div>
+              </div>
+            </div>
+
+            <p class="sim-note" id="sim-note"></p>
+            <div class="calibration-codes" id="calibration-codes" hidden></div>
+            <ul class="warnings" id="warnings" aria-live="polite"></ul>
+          </section>
+        </div>
+      </section>
+
+      <!-- ========================== Mode d'emploi ======================== -->
+      <section class="view" id="view-aide" aria-labelledby="aide-title" hidden>
+        <header class="page-head">
+          <div>
+            <h1 id="aide-title">Mode d’emploi</h1>
+            <p class="lede">Du message secret à la carte imprimée, étape par étape.</p>
+          </div>
+        </header>
+        <div class="help">
+          <article class="panel">
+            <h2>Le principe</h2>
+            <p>Chroma cache quatre messages à quatre endroits d’une <strong>seule image A6</strong> (105 × 148 mm) recouverte d’un camouflage continu. Chaque message est imprimé dans une teinte très claire, complémentaire de son filtre, au milieu de fausses lettres, de traits fins et de taches colorées.</p>
+            <p>Vu à travers le bon filtre, le camouflage s’efface presque entièrement et la teinte du message devient sombre : le texte apparaît. Sans filtre, il se perd dans le motif.</p>
+            <table class="help-table">
+              <thead><tr><th>Filtre</th><th>Couleur du filtre</th><th>Teinte du message</th><th>Sélectivité</th></tr></thead>
+              <tbody id="help-filters"></tbody>
+            </table>
+            <p class="hint">Ce tableau suit les couleurs réglées dans « Filtres : couleur et intensité ». Moins un filtre est sélectif, moins son message est contrasté à travers lui.</p>
+          </article>
+
+          <article class="panel">
+            <h2>Créer une image</h2>
+            <ol>
+              <li>Un projet contient jusqu’à quatre images, une par onglet. « Ajouter une image » crée un onglet qui reprend le titre, les filtres, les emplacements et les couleurs d’encodage de l’image affichée, avec la référence suivante, un nouveau motif de camouflage et des messages vides. Les réglages des filtres, la densité, le contraste et le coin coupé sont communs à toutes les images.</li>
+              <li>Saisissez le titre, la référence et vos quatre messages (160 caractères au plus). Le texte est mis en page automatiquement ; un avertissement s’affiche s’il devient trop petit.</li>
+              <li>Dans « Filtres : couleur et intensité », reportez la couleur de vos filtres physiques : la teinte conseillée de chaque message et son camouflage s’y adaptent.</li>
+              <li>Attribuez à chaque message un filtre, une couleur d’encodage et un emplacement. Choisir un emplacement déjà occupé échange les deux messages : il y a toujours quatre emplacements distincts.</li>
+              <li>Contrôlez l’aperçu sans filtre, puis avec chaque filtre simulé. Cochez « Afficher les emplacements » pour repérer les zones : ces repères ne sont jamais imprimés.</li>
+              <li>Changez de motif avec « Nouveau camouflage » si un mot se devine trop facilement.</li>
+              <li>Vérifiez le « Corrigé MJ », puis exportez le projet en JSON pour le conserver.</li>
+            </ol>
+          </article>
+
+          <article class="panel">
+            <h2>Calibrer sur votre matériel</h2>
+            <p>L’écran ne peut pas prédire le résultat réel : il dépend de l’imprimante, du papier, des encres et de la matière des filtres. Faites toujours un essai physique.</p>
+            <ol>
+              <li>Ouvrez « Test filtres » et imprimez la feuille à 100 % avec l’imprimante, le papier et les réglages prévus pour la partie. Elle utilise le même codage, les mêmes réglages et les mêmes emplacements, avec des phrases témoins à la place de vos secrets.</li>
+              <li><strong>Sans filtre</strong>, à distance de lecture normale et sous un bon éclairage : aucune phrase ne doit se lire facilement.</li>
+              <li><strong>Avec chaque filtre</strong>, plaqué contre la feuille ou tenu près de l’œil : lisez la phrase et son code à quatre chiffres. Notez aussi les codes lisibles avec un « mauvais » filtre.</li>
+              <li>Ajustez puis réimprimez :
+                <ul>
+                  <li>illisible avec le filtre → augmentez le contraste, ou choisissez une couleur d’encodage plus soutenue ;</li>
+                  <li>lisible sans filtre → baissez le contraste, augmentez la densité ou changez de camouflage ; pour un seul message, montez son « Camouflage sous le message » ou baissez son « Intensité du message » ;</li>
+                  <li>un seul message trop visible ou trop pâle (souvent le vert ou le bleu) → réglez seulement son « Intensité du message », dans « Filtres : couleur et intensité » ;</li>
+                  <li>camouflage encore visible à travers un filtre → baissez « Camouflage sous le message » pour ce filtre ; votre filtre laisse passer d’autres couleurs : corrigez sa couleur dans « Filtres : couleur et intensité », essayez une teinte d’encodage voisine ou un filtre plus dense.</li>
+                </ul>
+              </li>
+              <li>Quand le test convient, notez les réglages inscrits en bas de la feuille de test et imprimez l’image codée sans rien changer d’autre.</li>
+            </ol>
+            <p class="hint">Conseils : papier mat non brillant, qualité d’impression « normale » ou « élevée », pas de mode « économie d’encre » ni d’amélioration automatique des couleurs.</p>
+          </article>
+
+          <article class="panel">
+            <h2>Imprimer et découper</h2>
+            <ul>
+              <li>Utilisez « Imprimer / PDF ». Sur papier A4, la mise en page « 4 images joueurs » place quatre cartes A6 sur une feuille, sans perte de papier : une carte par onglet, dans l’ordre des onglets (en haut à gauche, en haut à droite, en bas à gauche, en bas à droite). Avec moins de quatre images, elles sont répétées pour remplir la feuille ; avec une seule, vous obtenez quatre exemplaires.</li>
+              <li>Le « Corrigé MJ », « Test filtres » et les exports PNG et SVG portent sur l’image de l’onglet affiché.</li>
+              <li>Imprimez toujours à <strong>100 %</strong> (« Taille réelle »), sans « Ajuster à la page », avec les marges réglées sur « Aucune ».</li>
+              <li>Pour la feuille de quatre : coupez le long des deux lignes pointillées imprimées entre les cartes, au milieu de la feuille dans chaque sens (à 105 mm du bord gauche et à 148,5 mm du haut). Ces lignes ne sont imprimées que sur cette planche. La plupart des imprimantes laissent une fine marge blanche au bord de la feuille ; les messages en sont éloignés d’au moins 7 mm.</li>
+              <li>Coupez ensuite le <strong>coin inférieur gauche</strong> de chaque carte le long du pointillé : coupe à 45°, de la même longueur sur les deux bords (10 mm par défaut, réglable de 3 à 15 mm).</li>
+              <li>Reportez exactement cette dimension sur votre lecteur à fenêtres. C’est ce coin, associé à une butée de même forme dans le lecteur, qui impose le sens d’insertion ; sans lui, la carte peut être glissée à l’envers.</li>
+              <li>Un lecteur à imprimer en 3D est fourni dans le dossier <code>lecteur-3d</code> : un boîtier et cinq plaques coulissantes (une fenêtre par message, plus une plaque à quatre fenêtres). Il est prévu pour une coupe de 10 mm ; pour une autre taille, modifiez <code>notch</code> dans <code>lecteur.scad</code> et régénérez les fichiers STL.</li>
+            </ul>
+          </article>
+
+          <article class="panel">
+            <h2>Ce que l’outil ne promet pas</h2>
+            <ul>
+              <li>Quatre filtres colorés ne s’isolent pas parfaitement. Avec les couleurs par défaut, le violet laisse passer du rouge et le bleu laisse passer du vert : un message prévu pour un filtre peut se deviner avec un autre. Les fenêtres du lecteur, placées sur les bons emplacements, complètent la séparation.</li>
+              <li>Un filtre pâle ou peu saturé est peu sélectif : il laisse passer presque toutes les couleurs. Son message reste le moins contrasté à travers le filtre et le moins bien camouflé sans filtre. Réservez-lui l’indice le moins sensible.</li>
+              <li>Remède : superposez deux ou trois épaisseurs de ce filtre. Chaque épaisseur arrête davantage les couleurs indésirables et l’ensemble devient nettement plus sélectif. Réglez alors la couleur du filtre sur celle de l’empilement, pas sur celle d’une seule épaisseur : l’outil de mesure du panneau « Filtres » la donne.</li>
+              <li>Un filtre vert tirant sur le turquoise laisse aussi passer du bleu, et un filtre bleu un peu de vert : leurs messages apparaissent avec un reste de camouflage. Le codage du vert est prévu par défaut pour un vert franc (#00A651).</li>
+              <li>La simulation applique un filtre <em>idéal approché</em> aux pixels réels de l’image codée. Sa transmission est estimée à partir de la couleur indiquée dans « Filtres : couleur et intensité ». Elle ne reproduit pas exactement une matière transparente réelle.</li>
+              <li>Le « Renfort numérique du contraste » est un traitement d’écran, distinct de la simulation optique : un filtre réel ne fait rien de tel.</li>
+            </ul>
+          </article>
+
+          <article class="panel">
+            <h2>Fichiers et confidentialité</h2>
+            <ul>
+              <li>Le projet en cours est enregistré automatiquement dans ce navigateur. Si l’enregistrement local est indisponible, exportez le projet en JSON.</li>
+              <li><strong>Image codée</strong> et <strong>Test filtres</strong> (PNG, SVG, impression) : une image aplatie, sans texte sélectionnable.</li>
+              <li><strong>Projet JSON</strong> et <strong>Corrigé MJ</strong> : ils contiennent volontairement les messages en clair. Ne les transmettez pas aux joueurs. Le projet JSON regroupe toutes les images et les réglages communs.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Dedicated print layout: filled just before printing, never shown on screen. -->
+  <div id="print-root" aria-hidden="true"></div>
+
+  <dialog id="dialog" class="dialog" aria-labelledby="dialog-title">
+    <form method="dialog">
+      <h2 id="dialog-title"></h2>
+      <div id="dialog-body" class="dialog-body"></div>
+      <div class="dialog-actions">
+        <button type="submit" class="btn" value="cancel" id="dialog-cancel">Annuler</button>
+        <button type="submit" class="btn btn-primary" value="ok" id="dialog-ok">Confirmer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <template id="message-template">
+    <article class="message">
+      <header class="message-head">
+        <span class="badge"></span>
+        <h3></h3>
+        <span class="counter" aria-live="off"></span>
+      </header>
+      <label class="visually-hidden"></label>
+      <textarea rows="3" maxlength="160" spellcheck="true"></textarea>
+      <div class="message-grid">
+        <div class="field">
+          <label>Filtre</label>
+          <select data-role="filter"></select>
+        </div>
+        <div class="field">
+          <label>Emplacement</label>
+          <select data-role="position"></select>
+        </div>
+        <div class="field color-field">
+          <label>Couleur d’encodage</label>
+          <div class="color-row">
+            <input type="color" data-role="color">
+            <button type="button" class="btn btn-small" data-role="color-reset">Couleur conseillée</button>
+          </div>
+        </div>
+      </div>
+      <ul class="message-notes" aria-live="polite"></ul>
+    </article>
+  </template>
+
+  <script src="js/config.js?v=18"></script>
+  <script src="js/filter-model.js?v=18"></script>
+  <script src="js/random.js?v=18"></script>
+  <script src="js/project.js?v=18"></script>
+  <script src="js/layout.js?v=18"></script>
+  <script src="js/sheet.js?v=18"></script>
+  <script src="js/encoder.js?v=18"></script>
+  <script src="js/solution.js?v=18"></script>
+  <script src="js/filters.js?v=18"></script>
+  <script src="js/exporters.js?v=18"></script>
+  <script src="js/app.js?v=18"></script>
+</body>
+</html>

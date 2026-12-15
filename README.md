@@ -1,0 +1,204 @@
+# Chroma — Atelier d’indices
+
+French-language, fully client-side tool that hides four secret messages at four
+locations of **one** continuous A6 camouflage image (105 × 148 mm) for the
+murder mystery game “Couleurs & Caste”. Players reveal the clues with physical
+colour filters (Rouge, Vert, Bleu, Violet) and a windowed reader.
+
+A project holds up to four such images, one per tab, and can print them
+together on one A4 sheet.
+
+## Running
+
+No build step, no dependency, no network access.
+
+- Open [index.html](./index.html) in a recent browser, **or**
+- serve the folder: `python3 -m http.server 8000`, then open
+  <http://localhost:8000/>.
+
+The folder can be deployed as-is on any static host.
+
+## Images of a project (tabs)
+
+The tab bar above the editor lists the images of the project (one to four).
+
+- Each image has its own title, reference, four messages (text, filter,
+  position, encoding colour) and camouflage seed. The “Corrigé MJ”, the
+  “Test filtres” sheet and the PNG/SVG exports are those of the selected tab.
+- The filter colours, the per-filter sliders, the camouflage density, the
+  contrast and the corner cut describe the physical material and are shared by
+  all the images: tuning a filter once applies to every card.
+- “Ajouter une image” creates a tab modelled on the selected image: same
+  title, filters, positions and encoding colours, the next reference number
+  (`IND-001` → `IND-002`), a new camouflage pattern and empty messages.
+  “Supprimer cette image” removes the selected tab after confirmation.
+- The JSON project holds all the images and the shared settings; “Nouveau
+  projet” goes back to a single example image.
+
+## Printing (A4 paper)
+
+“Imprimer / PDF” offers three dedicated layouts:
+
+| Layout | Page | Content |
+|---|---|---|
+| Feuille A4 — 4 images joueurs (default) | 210 × 297 mm | the player images of the tabs, 2 × 2, no wasted paper |
+| Feuille A4 — 1 exemplaire | 210 × 297 mm | one centred copy of the selected image, with crop marks |
+| Page A6 | 105 × 148 mm | one full-page copy of the selected image |
+
+The 2 × 2 sheet takes the images in tab order (upper left, upper right, lower
+left, lower right) and repeats them until the sheet is full: four images give
+one card each, two images two cards each, three images a second copy of the
+first one, and a single image four copies.
+
+Always print at **100 %** (“Taille réelle”), margins “Aucune”. Cut the 4-up
+sheet along the two dashed lines printed between the cards (the middle of the
+sheet in both directions; only this layout has them), then cut the bottom-left corner of each
+card along the dashed guide. The corner size (3–15 mm, 10 by default) must
+match the notch of the physical reader.
+
+## Reader (3D print)
+
+`lecteur-3d/` holds a printable reader for the card: a body with a key for
+the cut corner, and five sliding front plates (one window per message, plus one
+plate with all four windows). The STL files are ready to print; the
+parametric source is `lecteur-3d/lecteur.scad`. See
+[lecteur-3d/README.md](./lecteur-3d/README.md). If you change the corner size
+in the application, set the same `notch` in that file and regenerate the STL
+files.
+
+## Filter colours and intensity
+
+There are four filters, each with one message and one region of the sheet
+(upper left, upper right, lower left, lower right). Their colours are part of
+the project and can be edited in the “Filtres : couleur et intensité” panel
+(colour picker or hex code, plus a reset button). Defaults:
+
+| Filter | Colour |
+|---|---|
+| Rouge | `#FF1C10` (assumed: no measured value was supplied) |
+| Vert (true green gel) | `#00A651` |
+| Bleu | `#345074` |
+| Violet | `#7F14D2` |
+
+Up to project version 14 there was a fifth filter (orange, then yellow; its
+internal id stayed `orange`) with a fifth region in the centre of the sheet.
+Up to version 15 a project was a single image. Project files of all those
+versions still open; an older one becomes a one-image project. For the files
+with five filters, the message of that filter is
+dropped (or, if no message used it, the message placed in the centre), a
+message left in the centre takes the position this frees, and the application
+tells the organiser what was removed, including the dropped text.
+
+Everything else is derived from that colour by `js/filter-model.js`: the
+simulated transmission, the channels the message ink removes (hence the
+suggested encoding colour), which channels are kept free of camouflage, the
+message strength and a selectivity rating shown next to each filter. A message
+that still uses the suggested colour follows it when its filter colour changes;
+a custom encoding colour is kept.
+
+The derivation is continuous: a small colour change gives a small change of the
+encoding, and moving from one filter family to another (for instance from blue
+to turquoise) blends gradually from one scheme to the other. Only the
+proportions of red, green and blue matter, so a lighter or darker variant of
+the same hue gives the same encoding; the panel shows the estimated
+transmission of each filter so every edit is visible.
+
+Judging a filter colour by eye is unreliable, especially for a pale filter. The
+same panel has a measuring tool (“Mesurer un filtre … contre l’écran”): for
+each screen primary, the filter (or a stack of filters) is held over the left
+half of a band and the right half is dimmed with a slider until both halves
+look equally dark. The three transmissions give the colour to apply to the
+chosen filter, and the tool says whether the filter is selective enough. A
+pale filter can be made selective by stacking several layers of it, or another
+filter that stops the colour it lets through. The measurement holds for
+on-screen tests; printed inks behave differently.
+
+Each filter also has two sliders:
+
+- **Intensité du message** (40–150 %) scales the strength of the messages
+  assigned to it. Defaults: 100 %, except vert at 130 %. Above 100 %, a filter that is
+  not fully selective (bleu) also gives up the luminance compensation that costs it
+  contrast through the filter: the text reads better through the filter and
+  shows more without it.
+- **Camouflage sous le message** is the amount of camouflage kept inside the
+  message zone. From 0 to 100 % it scales the standard camouflage: a real
+  filter always lets through part of the colours it should stop, and that
+  residue covers the text; lowering this setting removes it, at the price of
+  a message that is easier to guess without the filter. For a weakly
+  selective filter (bleu) the slider goes up to 200 %: above 100 % the
+  “exchange” pattern described below is reinforced, which hides the text
+  better without the filter but stays partly visible through it. Default:
+  100 % for every filter.
+
+## How the encoding works
+
+Each message is drawn in a light tint complementary to its filter (with the
+default colours: cyan for red, magenta for green, yellow for blue, green for
+violet):
+
+1. Around a message, the colour channels its filter lets through are kept free
+   of camouflage, inside an irregular feathered zone (no rectangle). Two
+   neighbouring zones do not mix: each point belongs to the zone of the
+   nearest message, across a narrow wavy border marked by a thin seam of
+   plain camouflage, and a zone never reaches into another message's area.
+2. The other channels carry dense camouflage: decoy pseudo-text in the same
+   font and size as the messages, fine intersecting strokes, colour blotches.
+3. The luminance removed by the letters is given back in the channels the
+   filter blocks, so they do not show as darker or paler silhouettes. The green
+   message cannot be balanced that way (green carries most of the luminance):
+   it is never lightened and its red and blue channels are left untouched.
+   Instead, the green of its whole zone is printed slightly darker, which
+   shrinks the brightness step of the letters without the filter and leaves
+   their contrast through the filter unchanged.
+
+A channel carries less camouflage the more its filter lets it through, even
+when it holds little luminance (blue through a turquoise filter): coloured
+camouflage in such a channel stays visible through the real filter.
+
+A filter that is not fully selective (the default slate blue) lets a second
+bright channel through. That channel gets an “exchange”
+camouflage, balanced against the message channel so that it keeps the same
+brightness through the filter but changes the hue without it. It is drawn as
+pseudo-text of the size of the messages, most of it shifted the same way as
+real letters, and the luminance compensation of the letters goes into that
+same channel: without the filter the letters have the hue and brightness of
+the decoys around them. Through the filter only the colour of the pattern
+remains, and the letters stand out by their brightness. The standard amount
+is small, because that colour pattern survives the filter; the camouflage
+slider of such a filter can reinforce it when nothing else hides the text.
+Such a filter cannot both hide a message well and reveal it cleanly: the two
+per-filter sliders move along that trade-off.
+
+The filter preview multiplies the **actual encoded pixels** by an approximate
+ideal filter derived from the filter colour; it never uses a plaintext layer.
+It is an approximation: real performance depends on the printer, paper, inks
+and filter material. Use the “Test filtres” sheet and the calibration steps in
+“Mode d’emploi” before printing the real clues.
+
+## Plaintext
+
+- Player exports (PNG, SVG, print/PDF of “Image codée” and “Test filtres”) are
+  a single flattened raster: no selectable text.
+- The JSON project and the “Corrigé MJ” contain the messages in clear, on
+  purpose. Keep them for the organizers.
+
+## Source layout
+
+| File | Role |
+|---|---|
+| `index.html`, `css/app.css` | interface (French copy), print styles |
+| `js/config.js` | page geometry, regions, default filter colours, density levels, demo content |
+| `js/filter-model.js` | encoding and simulation parameters derived from a filter colour |
+| `js/random.js` | seeded PRNG and value noise |
+| `js/project.js` | project model (version 16: shared `filterColors`, `intensity`, `camouflage`, density, contrast and corner cut, plus `images`), validation, migration, JSON, localStorage |
+| `js/layout.js` | text wrapping and font fitting inside a region |
+| `js/sheet.js` | A6 outline, 45° corner cut, cutting guide |
+| `js/encoder.js` | camouflage layers and hidden-message encoding |
+| `js/solution.js` | organizer answer sheet |
+| `js/filters.js` | filter simulation and optional on-screen contrast boost |
+| `js/exporters.js` | PNG (with pHYs), SVG, print layouts |
+| `js/app.js` | UI wiring, image tabs, cached two-stage preview |
+| `lecteur-3d/` | 3D-printable reader: OpenSCAD source, build script, STL files |
+
+Tuning knobs for the encoding are the `DENSITY_LEVELS` table in `js/config.js`
+and the constants at the top of `js/filter-model.js` and `js/encoder.js`.

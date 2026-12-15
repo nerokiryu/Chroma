@@ -1,0 +1,243 @@
+Build a complete, working website called “Chroma — Atelier d’indices”.
+
+PURPOSE
+This is a French-language tool for creating printable hidden clues for “Couleurs & Caste”, a New Year murder mystery game.
+
+The organizer writes five secret messages. The website embeds them at five different locations within ONE continuous A6 image. Players use physical colored transparent filters and a reader with windows to discover the clues.
+
+Deliver the working application and its source files. Do not stop at a mockup or implementation plan. Make reasonable implementation decisions without repeatedly asking for confirmation.
+
+1. ESSENTIAL OUTPUT REQUIREMENTS
+
+• Exactly one portrait A6 image: 105 × 148 mm.
+• All five messages must be present simultaneously.
+• Use a continuous, dense camouflage background across the image.
+• Place the messages at different locations: upper left, upper right, center, lower left and lower right.
+• Do not arrange them as five horizontal strips, separate cards or separate images.
+• Do not print visible borders, message numbers, filter names or answers on the player-facing image.
+• Include an optional neutral document title at the top.
+
+Suggested fixed message regions, measured in millimeters from the upper-left corner:
+
+Position      X    Y    Width    Height
+Upper left    7   22      42       28
+Upper right  56   30      42       28
+Center       25  66      55       28
+Lower left    7  104      42       28
+Lower right  56  112      42       28
+
+Allow the organizer to exchange the positions of two messages. Preserve five distinct, non-overlapping locations.
+
+2. BOTTOM-LEFT DIAGONAL CORNER CUT
+
+The A6 sheet must have an asymmetric diagonal cut at the BOTTOM-LEFT corner.
+
+• Angle: 45°.
+• Default size: 10 mm measured along EACH adjoining edge.
+• Adjustable size: 3–15 mm.
+• For a cut size n, the diagonal joins (0, 148 − n) to (n, 148).
+• The retained sheet outline is:
+  (0,0), (105,0), (105,148), (n,148), (0,148−n).
+• Remove the triangular corner from the artwork, using actual transparency or clipping.
+• Include a thin, dashed cutting guide along the diagonal.
+• Apply the same geometry to the preview, image exports, calibration sheet and organizer solution.
+• The cut must never remove any message.
+• Keep the overall A6 dimensions unchanged.
+
+Explain in French that the user should print at 100%, cut along the guide and match the notch dimensions to the physical reader. A matching reader feature is necessary to enforce the insertion orientation.
+
+3. HIDDEN-MESSAGE ENCODING
+
+Available physical filters:
+Rouge, Orange, Vert, Bleu, Violet.
+
+Each message has:
+• Editable text, up to 160 characters.
+• A filter assignment.
+• An adjustable encoding color.
+• A position selector.
+
+Provide:
+• Several camouflage density levels, with the strongest selected initially.
+• A global message-contrast slider.
+• A button to generate a different camouflage pattern without changing the messages or their locations.
+• A reproducible random seed, saved in the project.
+
+Important lessons from the earlier version:
+• A few random letters drawn over ordinary text do not hide the text sufficiently.
+• Bold lettering, darker text silhouettes and clean text-shaped gaps make the answers too easy to recognize.
+• The GREEN message previously remained visible as pale or whitish lettering. Correct this specifically.
+• Do not lighten the red and blue channels around the green message in a way that creates a white or pink silhouette.
+• Avoid recognizable rectangular message panels or empty margins around the hidden text.
+
+Use a carefully designed color-channel encoding and camouflage system. Possible components include dense decoy glyphs, intersecting fine strokes and chromatic texture. Blend the camouflage across the page so it forms a continuous image.
+
+The goal is that the text is difficult to read without a filter but becomes more legible through the corresponding physical filter.
+
+Do not pretend that five arbitrary colored filters provide perfect optical isolation. Red, orange and violet may reveal overlapping information. The physical reader’s windows also help separate the clues.
+
+Do not guarantee physical performance based only on the screen. Provide a practical calibration workflow for the actual printer, paper, ink and filter material.
+
+4. HONEST FILTER SIMULATION
+
+Include a preview with:
+• No filter.
+• Rouge.
+• Orange.
+• Vert.
+• Bleu.
+• Violet.
+
+Apply the simulated filter to the ACTUAL encoded image pixels.
+
+Do not fake decoding by:
+• Showing an independent plaintext layer.
+• Replacing the encoded image with the solution.
+• Removing camouflage based on which message should appear.
+
+Label this as an approximation of an ideal filter, not an exact reproduction of real transparent material. If optional digital contrast enhancement is provided, clearly label it and keep it separate from the optical simulation.
+
+The downloaded player image must never include the preview filter.
+
+5. THREE PREVIEW MODES
+
+A. “Image codée”
+The continuous A6 player image containing all five hidden messages.
+
+B. “Corrigé MJ”
+The five messages in clear text at their actual locations, with their numbers and filter assignments. Clearly mark this as reserved for organizers.
+
+C. “Test filtres”
+A calibration image using the same encoding method, current settings and positions, with sample calibration phrases rather than the actual secrets.
+
+Also provide:
+“Afficher les emplacements — aperçu uniquement”
+
+This displays dashed location guides for editing. These guides must never appear in the player-facing export or printout.
+
+6. EDITOR AND DATA
+
+Include:
+• Document title.
+• Five message editors with character counters.
+• Filter and encoding-color selectors.
+• Position selectors.
+• Global camouflage density.
+• Global contrast.
+• Separate green-message intensity.
+• Bottom-left cut size in millimeters.
+
+Automatically save the current project in localStorage.
+
+Support:
+• “Nouvelle image”.
+• JSON project export.
+• JSON project import.
+• Versioned project data and validation.
+• A confirmation before replacing an existing project.
+• Graceful handling of malformed files or unavailable local storage.
+
+The saved project must contain the texts, assignments, positions, colors, seed, camouflage settings, contrast settings and notch dimensions.
+
+Do not silently discard or truncate text during layout. Wrap it correctly and adjust font size within reasonable limits. Warn when a long message will become too small to print comfortably.
+
+7. EXPORTS AND PRINTING
+
+Provide:
+• SVG export with explicit width="105mm", height="148mm" and viewBox="0 0 105 148".
+• High-resolution PNG export, at least 300 dpi.
+• “Imprimer / PDF” using a dedicated print layout.
+
+For PNG, preserve the A6 aspect ratio and include correct physical-resolution metadata where supported.
+
+For printing:
+• 4 pages only.
+• A6 portrait.
+• Scale 100%.
+• No application navigation, controls or preview-only guides.
+• No simulated color filter.
+• Correct bottom-left corner cut and cutting guide.
+
+Keep all five messages and the camouflage flattened into a single raster image inside the player SVG. Do not retain selectable plaintext answers in the exported player SVG or PDF.
+
+The editable JSON project and the organizer solution intentionally contain plaintext. Explain this distinction briefly in the interface.
+
+8. VISUAL DESIGN
+
+All interface labels and help text must be in French.
+
+Use a polished desktop editor with:
+• A white left sidebar.
+• “chroma.” branding with a small purple geometric icon.
+• Navigation: “Atelier d’indices” and “Mode d’emploi”.
+• A very light gray workspace.
+• Purple primary actions.
+• White panels with subtle borders and rounded corners.
+• A settings column on the left.
+• A large page preview on the right.
+• A responsive stacked layout for small screens.
+
+Suggested visual colors:
+• Background: #f4f5f7
+• Main text: #232735
+• Accent: #6854c6
+
+Maintain readable typography, accessible labels, visible keyboard focus and usable controls on mobile.
+
+Suggested introductory text:
+“Composez vos messages. Brouillez les pistes. Révélez l’invisible.”
+
+Keep the print artwork separate from the application UI.
+
+9. DEMO CONTENT
+
+Start with these editable example messages:
+
+1. “Le registre a été déplacé dans le bureau du Maire.”
+2. “Le témoin portait un insigne bleu.”
+3. “Le coffre ne contient pas que des pièces.”
+4. “Rendez-vous près de la bibliothèque à minuit.”
+5. “L’un des gardiens connaît le véritable coupable.”
+
+Assign Rouge, Orange, Vert, Bleu and Violet respectively.
+
+Default title:
+“Les secrets du Conseil”
+
+Default reference:
+“IND-001”
+
+10. IMPLEMENTATION
+
+Prefer a self-contained client-side application using HTML, CSS, JavaScript, Canvas and SVG. No backend, account system, API keys or paid services are required.
+
+If an existing project is supplied, inspect it and preserve its useful functionality and deployment configuration.
+
+Use readable, maintainable source code with English comments. Keep all user-facing copy in French.
+
+Avoid unnecessary dependencies and external runtime assets.
+
+Keep typing and sliders responsive. Cache image generation where appropriate, and avoid recomputing the artwork when only a preview filter changes.
+
+11. VALIDATION AND DELIVERY
+
+Before declaring completion, verify:
+
+• One A6 image contains all five messages at distinct locations.
+• The background is continuous, with no five-strip layout.
+• The green message no longer has an obvious pale text silhouette.
+• Filter previews operate on the encoded pixels.
+• Position exchanges cannot cause overlap.
+• Long messages remain inside their regions.
+• The bottom-left corner is actually removed at 45°.
+• Changing the notch size updates previews and exports consistently.
+• No message intersects the cut.
+• The player export contains no selectable plaintext answers.
+• Preview guides and simulated filters are excluded from exports.
+• Printing produces a single A6 page.
+• JSON export/import preserves the project.
+• The interface works on desktop and narrow screens.
+
+Use browser checks when available and inspect both unfiltered and filtered previews. Be explicit that real optical performance still requires a physical print test.
+
+Deliver the completed application, brief instructions for running it, and a concise summary of what was verified.
