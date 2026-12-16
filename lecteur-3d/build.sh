@@ -16,7 +16,7 @@ render() {
 
 render boitier.stl -D 'part="body"' "$@"
 
-names=(rouge vert bleu violet toutes)
+names=(rouge vert bleu violet blanc noir)
 for i in "${!names[@]}"; do
   render "plaque-$((i + 1))-${names[$i]}.stl" -D 'part="plate"' -D "plate_index=$i" "$@"
 done
