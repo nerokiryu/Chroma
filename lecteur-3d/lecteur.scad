@@ -21,22 +21,30 @@
  *   - A plate slides in from the top, over the card, between two dovetail
  *     rails. Its wide tab cannot enter the rails, and its cross-section does
  *     not fit upside down, so a plate cannot be mounted the wrong way.
- *   - Each window has a shallow recess on the card side of the plate to glue
- *     or tape a piece of filter.
+ *   - Pushed all the way in, the plate locks: a spring arm on each of its
+ *     sides carries a catch that clicks into a pocket of the rail. A firm
+ *     pull on the tab releases it.
+ *   - Each window has a shallow pocket on the card side of the plate for one
+ *     or two filters. Four corner clips hold them without glue: the filter
+ *     is bowed and its corners are slipped under the clips.
  *
  * Coordinates: millimetres, origin at the bottom-left corner of the card
  * (before the cut), X to the right, Y to the top, Z towards the viewer.
  * Message regions are given like in the web application (from the upper-left
  * corner of the card) and converted here.
  *
+ *   - A cutting template (gabarit) has the exact size of a filter: laid on
+ *     the filter sheet, it guides the blade of a cutter along its four sides.
+ *
  * Everything prints without supports: the body on its back, the plates with
  * their outer face on the bed (set print_orientation = true). The artwork is
- * engraved, never raised, so those faces stay flat on the bed.
+ * engraved, never raised, so those faces stay flat on the bed. The corner
+ * clips of the filter pockets are printed as short bridges.
  */
 
 /* [Part] */
 // Part to render
-part = "assembly"; // [assembly, body, plate]
+part = "assembly"; // [assembly, body, plate, template]
 // Plate to render: 0-3 = one window, 4 = all windows, 5 = no opening
 plate_index = 4; // [0:5]
 // Lay the part as it must be printed (plates are turned over)
@@ -71,8 +79,12 @@ plates = [
 window_margin = 0.5;
 // Width of the ledge that carries the filter around a window
 filter_ledge = 2;
-// Depth of the filter recess (room for up to three stacked gels and tape)
+// Height of the filter pocket (room for two stacked filters of up to 0.25 mm)
 filter_recess = 0.6;
+// Thickness of the corner clips that hold the filters (0 = no clips, glue or tape the filter)
+filter_lip = 0.4;
+// Leg of the corner clips, along the edges of the pocket
+filter_corner = 5;
 
 /* [Plate] */
 plate_t = 2;
@@ -84,6 +96,33 @@ plate_land = 0.4;
 tab_len = 10;
 // Chamfer of the leading edge, card side, so that the plate rides over the card
 lead_in = 0.6;
+
+/* [Filter cutting template] */
+// Play of a filter in its pocket, on each side
+filter_slack = 0.5;
+// Message region whose filter the template cuts (they all have the same size by default)
+template_region = 0;
+// Height of the template: the wall the blade runs along
+template_h = 8;
+// Rim that keeps the fingers away from the blade, and thickness under them
+template_rim = 4;
+template_floor = 4;
+
+/* [Plate lock] */
+// Spring catches that lock the plate when it is pushed all the way in
+latch = true;
+// How far the catch stands out of the plate edge: increase it for a firmer lock
+latch_h = 0.9;
+// Spring arm: length and width; slot that lets it bend
+latch_len = 14;
+latch_arm = 1.5;
+latch_slot = 1.1;
+// Flat part of the catch
+latch_flat = 1.2;
+// Length of rail kept above the pocket of the catch
+latch_lug = 2.8;
+// Play of the locked plate along the slide
+latch_play = 0.2;
 
 /* [Body] */
 floor_t = 1.6;
@@ -155,6 +194,14 @@ key_sum = notch - card_gap * sqrt(2); // the key fills x + y < key_sum
 // Leg of the diagonal outer corner, parallel to the cut of the card
 corner_leg = key_sum - corner_wall * sqrt(2) - body_x0 - body_y0;
 pinch_y0 = card_h - pinch_depth;
+pocket_grow = window_margin + filter_ledge;   // filter pocket around a message region
+// Plate lock, left side (the right side is mirrored). The arm is rooted at
+// latch_root and its free end, with the catch, is at latch_tip.
+latch_tip = body_y1 - latch_lug;
+latch_root = latch_tip - latch_len;
+latch_y0 = latch_tip - latch_h - latch_flat - latch_h * sqrt(3);  // lower end of the catch
+rail_open_y = latch_root - 0.7;    // above, the rails have no overhang
+plate_square_y = latch_root - 0.2; // above, the plate edge is vertical
 
 // Region i in model coordinates: [x0, y0, x1, y1].
 function region_box(i, grow = 0) = [
@@ -165,6 +212,10 @@ function region_box(i, grow = 0) = [
 ];
 
 function boxes_apart(a, b) = a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1];
+
+// Size of the filter of region i: its pocket, less the play.
+function filter_size(i) = [regions[i][2] + 2 * (pocket_grow - filter_slack),
+                           regions[i][3] + 2 * (pocket_grow - filter_slack)];
 
 // Half width of the pinch notch at height y.
 function pinch_half(y) = (pinch_w + (pinch_w_top - pinch_w) * (y - pinch_y0) / (tab_y1 - pinch_y0)) / 2;
@@ -180,7 +231,17 @@ function clipped(b, c) = concat(
 // Consistency checks: the same rules as the application.
 assert(notch >= 3 && notch <= 15, "notch must stay between 3 and 15 mm");
 assert(plate_land >= 0 && plate_land < plate_t, "plate_land must be smaller than plate_t");
-assert(engrave + filter_recess <= plate_t - 0.8, "filter_recess and engrave leave too little material in the plate");
+assert(filter_lip + filter_recess <= plate_t - 0.8, "filter_recess and filter_lip leave too little material around the windows");
+assert(engrave <= plate_t - 1.2, "engrave leaves too little material in the plate");
+assert(filter_lip == 0 || (filter_lip >= 0.3 && filter_corner >= 3), "corner clips too thin or too small to print");
+// A clip must not cover the message itself
+assert(filter_corner <= 2 * pocket_grow, "filter_corner would cover the corners of the messages");
+assert(filter_slack >= 0.2 && filter_slack < filter_ledge - 0.8, "filter_slack leaves the filter too tight or without support");
+assert(template_floor >= 2 && template_h >= template_floor + 2 && template_rim >= 2.5, "template too thin to be safe");
+assert(!latch || latch_arm + latch_slot <= plate_margin - card_gap, "the slot of the lock would open onto the card");
+assert(!latch || latch_slot >= latch_h + 0.2, "latch_slot is too narrow for the catch to retract");
+assert(!latch || latch_h + slide_gap <= wall - 1.5, "the pocket of the lock leaves too little wall");
+assert(!latch || latch_len >= 10, "latch_len is too short: the arm would break");
 assert(engrave + ramp_drop <= floor_t - 0.5, "engrave and ramp_drop leave too little material in the floor");
 assert(card_gap + funnel <= plate_margin + slide_gap - 0.8, "funnel leaves no ledge for the plate");
 assert(corner_leg >= clip && corner_leg < 40, "corner_wall does not fit the cut corner");
@@ -247,6 +308,46 @@ module pinch2d() {
       [mid_x - pinch_half(pinch_y0), pinch_y0], [mid_x + pinch_half(pinch_y0), pinch_y0],
       [mid_x + pinch_half(y_end), y_end], [mid_x - pinch_half(y_end), y_end],
     ]);
+}
+
+// The same shape on the left and on the right side.
+module both_sides() {
+  children();
+  translate([card_w, 0]) mirror([1, 0]) children();
+}
+
+// Catch of the plate lock: a gentle ramp to go in, a 45° face to hold.
+module latch_catch2d() {
+  x = -plate_margin;
+  polygon([[x + e, latch_y0], [x - latch_h, latch_y0 + latch_h * sqrt(3)],
+           [x - latch_h, latch_tip - latch_h], [x + e, latch_tip]]);
+}
+
+// Slot that frees the spring arm: along it, then around its free end.
+module latch_slot2d() {
+  xc = -plate_margin + latch_arm + latch_slot / 2;
+  hull() for (y = [latch_root + latch_slot / 2, latch_tip + latch_slot / 2])
+    translate([xc, y]) circle(d = latch_slot, $fn = 24);
+  box2d([-plate_margin - latch_h - 1, latch_tip, xc, latch_tip + latch_slot]);
+}
+
+// Pocket of the rail that receives the catch.
+module latch_pocket2d() {
+  x = -plate_margin;
+  d = latch_h + slide_gap;
+  polygon([[x, latch_tip + latch_play], [x - d, latch_tip + latch_play - d],
+           [x - d, latch_y0 - 0.6 + d * sqrt(3)], [x, latch_y0 - 0.6]]);
+}
+
+// Chamfer of the inner corner of a rail end: leads the catch in.
+module rail_entry2d(c = 0.8) {
+  polygon([[slot_x0 + e, body_y1 - c], [slot_x0 - c, body_y1 + e], [slot_x0 + e, body_y1 + e]]);
+}
+
+// The four corners of a box, as triangles of leg g.
+module corners2d(b, g) {
+  for (c = [[b[0], b[1], 1, 1], [b[2], b[1], -1, 1], [b[2], b[3], -1, -1], [b[0], b[3], 1, -1]])
+    polygon([[c[0], c[1]], [c[0] + c[2] * g, c[1]], [c[0], c[1] + c[3] * g]]);
 }
 
 // Outline of a shape as a line of width w, inside it.
@@ -328,8 +429,9 @@ module back_art2d() {
 
 // Scale marks on the rails and on the bottom wall.
 module ticks2d() {
-  function long(v) = v % 10 == 0 ? 2.4 : 1.4;
-  for (y = [0 : 5 : body_y1 - 3])
+  // Where the rails have no overhang they are narrower, and the lock is left plain
+  function long(v) = v % 10 == 0 && !(latch && v > rail_open_y) ? 2.4 : 1.4;
+  for (y = [0 : 5 : latch ? latch_y0 - 2 : body_y1 - 3])
     if (y > body_y0 + corner_leg + 2) {
       translate([body_x0 + 0.9, y - 0.3]) square([long(y), 0.6]);
       translate([body_x1 - 0.9 - long(y), y - 0.3]) square([long(y), 0.6]);
@@ -391,14 +493,15 @@ module front_art2d(index) {
       text(plates[index][0], size = label_size, font = label_font, halign = "center", valign = "center", spacing = 1.08);
   if (artwork) {
     barcode2d();
-    for (i = plates[index][1]) brackets2d(region_box(i, window_margin));
+    // Outside the filter pocket, where the plate has its full thickness
+    for (i = plates[index][1]) brackets2d(region_box(i, window_margin), gap = filter_ledge + 0.6);
     // The same on every plate, and never over a filter recess
     difference() {
       union() {
         identity2d();
         chevron_row(notch + 4, card_w - 3, -0.3);
       }
-      for (i = [0 : len(regions) - 1]) box2d(region_box(i, window_margin + filter_ledge + 0.6));
+      for (i = [0 : len(regions) - 1]) box2d(region_box(i, pocket_grow + 0.6));
     }
   }
 }
@@ -422,7 +525,17 @@ module body() {
         }
         // Plate slot, open at the top end
         translate([0, 0, deck_z])
-          dovetail(slot_y0, body_y1 + 1, grow = slide_gap, extra = 1);
+          dovetail(slot_y0, latch ? rail_open_y : body_y1 + 1, grow = slide_gap, extra = 1);
+        if (latch)
+          translate([0, 0, deck_z]) linear_extrude(top_z) {
+            // No overhang where the spring arms of the plate travel. A hair wider
+            // than the slot below, so that no face coincides with the dovetail.
+            box2d([slot_x0 - 2 * e, rail_open_y - 2 * e, slot_x1 + 2 * e, body_y1 + 1]);
+            both_sides() {
+              latch_pocket2d();
+              rail_entry2d();
+            }
+          }
       }
       // Orientation key in the bottom-left corner, as high as the rails
       intersection() {
@@ -455,7 +568,15 @@ module plate(index) {
     union() {
       dovetail(-plate_margin, tab_y0 + 1);
       slab(plate_t, tab_grip, edge) tab2d();
+      if (latch)
+        linear_extrude(plate_t) {
+          // Vertical edges along the spring arms, and their catches
+          box2d([-plate_margin, plate_square_y, card_w + plate_margin, tab_y0 + 1]);
+          both_sides() latch_catch2d();
+        }
     }
+    if (latch)
+      translate([0, 0, -1]) linear_extrude(plate_t + 2) both_sides() latch_slot2d();
     // Cut corner matching the key of the body
     translate([0, 0, -1])
       linear_extrude(plate_t + 2) corner2d(notch, -plate_margin - 1, -plate_margin - 1);
@@ -467,8 +588,14 @@ module plate(index) {
     for (i = open) {
       translate([0, 0, -1])
         linear_extrude(plate_t + 2) box2d(region_box(i, window_margin));
-      translate([0, 0, -e])
-        linear_extrude(filter_recess + e) box2d(region_box(i, window_margin + filter_ledge));
+      // Filter pocket, open towards the card except under the corner clips
+      difference() {
+        translate([0, 0, -e])
+          linear_extrude(filter_lip + filter_recess + e) box2d(region_box(i, pocket_grow));
+        if (filter_lip > 0)
+          translate([0, 0, -1])
+            linear_extrude(filter_lip + 1) corners2d(region_box(i, pocket_grow), filter_corner);
+      }
     }
     if (notched) {
       translate([0, 0, -1]) linear_extrude(plate_t + 2) pinch2d();
@@ -476,6 +603,27 @@ module plate(index) {
     }
     if (labels || artwork)
       translate([0, 0, plate_t - engrave]) linear_extrude(engrave + e) front_art2d(index);
+  }
+}
+
+// Cutting template for the filter of region i. It lies on the filter sheet;
+// the blade runs along its outer walls, the fingers press inside the rim.
+module template(i) {
+  size = filter_size(i);
+  inner = [size[0] - 2 * template_rim, size[1] - 2 * template_rim];
+  difference() {
+    // The chamfer at the bottom keeps the first printed layers, which
+    // spread on the bed, behind the walls that guide the blade.
+    slab(template_h, foot + 0.1, edge) square(size);
+    translate([template_rim, template_rim, template_floor])
+      linear_extrude(template_h) offset(r = 2) offset(delta = -2) square(inner);
+    if (labels)
+      translate([size[0] / 2, size[1] / 2, template_floor - engrave]) linear_extrude(engrave + e) {
+        translate([0, inner[1] * 0.2])
+          text("FILTRE", size = inner[1] * 0.2, font = label_font, halign = "center", valign = "center", spacing = 1.1);
+        translate([0, -inner[1] * 0.19])
+          text(str(size[0], " × ", size[1]), size = inner[1] * 0.25, font = label_font, halign = "center", valign = "center");
+      }
   }
 }
 
@@ -490,6 +638,8 @@ if (part == "body") {
   body();
 } else if (part == "plate") {
   placed_plate(plate_index);
+} else if (part == "template") {
+  template(template_region);
 } else {
   color("DimGray") body();
   color("Gainsboro") translate([0, 0, deck_z]) plate(plate_index);

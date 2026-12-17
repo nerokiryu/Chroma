@@ -62,8 +62,10 @@ match the notch of the physical reader.
 identity card: a body with a key for the cut corner, and six sliding front
 plates (one window per message, the BLANC plate with all four windows and the
 closed NOIR plate that hides the whole card). The card slides in from the top, under the
-plate; a thumb slot in the back and a notch at the top take it out again. The
-STL files are ready to print; the
+plate; a thumb slot in the back and a notch at the top take it out again. A
+plate locks with a click when it is pushed all the way in, and the filters are
+held in the windows by corner clips, without glue; a cutting template gives
+their size. The STL files are ready to print; the
 parametric source is `lecteur-3d/lecteur.scad`. See
 [lecteur-3d/README.md](./lecteur-3d/README.md). If you change the corner size
 in the application, set the same `notch` in that file and regenerate the STL

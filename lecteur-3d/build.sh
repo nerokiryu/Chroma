@@ -15,6 +15,7 @@ render() {
 }
 
 render boitier.stl -D 'part="body"' "$@"
+render gabarit-filtre.stl -D 'part="template"' "$@"
 
 names=(rouge vert bleu violet blanc noir)
 for i in "${!names[@]}"; do
