@@ -4,9 +4,10 @@
  * messages; it is the organiser's editable source file.
  *
  * A project holds one to four images (cards). Title, reference, camouflage
- * seed and messages belong to an image. Everything that describes the
- * physical material (filter colours, per-filter settings, density, contrast
- * and corner cut) is shared by all the images of the project.
+ * seed, messages and the secret number of the back belong to an image.
+ * Everything that describes the physical material (filter colours,
+ * per-filter settings, density, contrast and corner cut) and the amount of
+ * camouflage on the back is shared by all the images of the project.
  */
 (function (global) {
   'use strict';
@@ -15,11 +16,16 @@
   const C = Chroma.Config;
 
   const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+  const SECRET = /^[1-9]?$/;
 
   function defaultFilterColors() {
     const colors = {};
     C.FILTERS.forEach((filter) => { colors[filter.id] = filter.color; });
     return colors;
+  }
+
+  function defaultVerso() {
+    return { decoys: C.LIMITS.decoys.default, curves: C.LIMITS.curves.default, visibility: C.LIMITS.visibility.default };
   }
 
   function randomSeed() {
@@ -36,10 +42,12 @@
       camouflage: Object.assign({}, C.DEFAULT_CAMOUFLAGE),
       notch: C.NOTCH.default,
       filterColors: defaultFilterColors(),
+      verso: defaultVerso(),
       images: [{
         title: C.DEMO.title,
         reference: C.DEMO.reference,
         seed: seed || randomSeed(),
+        secret: '',
         messages: C.DEMO.messages.map((demo) => ({
           text: demo.text,
           filter: demo.filter,
@@ -52,8 +60,7 @@
 
   /*
    * One image together with the shared settings, in the flat shape the
-   * encoder, the layout and the solution take (the shape of a whole project
-   * up to version 15). The result shares its parts with the project: it is
+   * renderers take (close to the shape of a whole project up to version 15). The result shares its parts with the project: it is
    * a read-only view.
    */
   function flatten(project, index) {
@@ -64,6 +71,8 @@
       title: image.title,
       reference: image.reference,
       seed: image.seed,
+      secret: image.secret,
+      verso: project.verso,
       density: project.density,
       contrast: project.contrast,
       intensity: project.intensity,
@@ -93,7 +102,7 @@
   /*
    * A new image for the project, modelled on `source`: same title, filters,
    * positions and encoding colours, the next reference, its own camouflage
-   * pattern and no text yet.
+   * pattern, no text and no secret number yet.
    */
   function createImage(project, source) {
     const seeds = project.images.map((image) => image.seed);
@@ -103,6 +112,7 @@
       title: source.title,
       reference: nextReference(project, source.reference),
       seed,
+      secret: '',
       messages: source.messages.map((message) => ({
         text: '',
         filter: message.filter,
@@ -324,6 +334,58 @@
       ['title', 'reference', 'seed', 'messages'].forEach((key) => { delete data[key]; });
       data.version = 16;
     }
+    if (data.version === 16) {
+      // The back of a card can carry a secret number: none yet.
+      if (Array.isArray(data.images)) {
+        data.images.forEach((image) => {
+          if (isPlainObject(image) && image.secret === undefined) image.secret = '';
+        });
+      }
+      if (data.verso === undefined) data.verso = defaultVerso();
+      data.version = 17;
+    }
+    if (data.version === 17) {
+      // The digits of the back became part of the curves, with their own weight.
+      if (isPlainObject(data.verso) && data.verso.visibility === undefined) {
+        data.verso.visibility = C.LIMITS.visibility.default;
+      }
+      data.version = 18;
+    }
+    if (data.version === 18) {
+      // The back now carries a single digit, drawn larger among rolling
+      // curves: a longer number keeps its first digit, and the former
+      // default weight follows the new one.
+      if (Array.isArray(data.images)) {
+        data.images.forEach((image, index) => {
+          if (!isPlainObject(image) || typeof image.secret !== 'string' || !/^[0-9]{2}$/.test(image.secret)) return;
+          notes.push((data.images.length > 1 ? 'Image ' + (index + 1) + ' : le' : 'Le') + ' nombre secret « ' + image.secret +
+            ' » est réduit à son premier chiffre, « ' + image.secret[0] + ' » : le verso ne porte plus qu’un seul chiffre.');
+          image.secret = image.secret[0];
+        });
+      }
+      if (isPlainObject(data.verso) && data.verso.visibility === 25) data.verso.visibility = C.LIMITS.visibility.default;
+      data.version = 19;
+    }
+    if (data.version === 19) {
+      // The digit is now made of curves that cross, without any heavier
+      // stroke, among more curves: the former defaults follow the new ones.
+      // A 0 cannot be told from two curves that cross twice: it is dropped.
+      if (Array.isArray(data.images)) {
+        data.images.forEach((image, index) => {
+          if (!isPlainObject(image) || image.secret !== '0') return;
+          notes.push((data.images.length > 1 ? 'Image ' + (index + 1) + ' : le' : 'Le') +
+            ' chiffre secret « 0 » a été retiré : le verso porte désormais un chiffre de 1 à 9.');
+          image.secret = '';
+        });
+      }
+      if (isPlainObject(data.verso)) {
+        if (data.verso.visibility === 40) data.verso.visibility = C.LIMITS.visibility.default;
+        if (data.verso.curves === 36) data.verso.curves = C.LIMITS.curves.default;
+        // Larger digits: eight fake ones at most, one for each other digit.
+        if (data.verso.decoys > C.LIMITS.decoys.max) data.verso.decoys = C.LIMITS.decoys.max;
+      }
+      data.version = 20;
+    }
     return data;
   }
 
@@ -352,6 +414,9 @@
       errors.push(prefix + 'Référence : texte invalide ou supérieur à ' + C.LIMITS.referenceMax + ' caractères.');
     }
     checkNumber(image.seed, C.LIMITS.seed, prefix + 'Graine', errors, true);
+    if (typeof image.secret !== 'string' || !SECRET.test(image.secret)) {
+      errors.push(prefix + 'Chiffre secret : un seul chiffre, de 1 à 9, ou rien.');
+    }
     if (!Array.isArray(image.messages) || image.messages.length !== C.REGIONS.length) {
       errors.push(prefix + 'L’image doit contenir exactement ' + C.REGIONS.length + ' messages.');
       return;
@@ -428,6 +493,13 @@
       });
     }
     checkNumber(data.notch, C.NOTCH, 'Encoche', errors, false);
+    if (!isPlainObject(data.verso)) {
+      errors.push('Réglages du verso manquants ou invalides.');
+    } else {
+      checkNumber(data.verso.decoys, C.LIMITS.decoys, 'Faux chiffres du verso', errors, true);
+      checkNumber(data.verso.curves, C.LIMITS.curves, 'Courbes aléatoires du verso', errors, true);
+      checkNumber(data.verso.visibility, C.LIMITS.visibility, 'Visibilité des chiffres du verso', errors, true);
+    }
     if (!C.DENSITY_BY_ID[data.density]) {
       errors.push('Densité de camouflage inconnue.');
     }
@@ -464,10 +536,12 @@
       camouflage: {},
       notch: data.notch,
       filterColors: {},
+      verso: { decoys: data.verso.decoys, curves: data.verso.curves, visibility: data.verso.visibility },
       images: data.images.map((image) => ({
         title: image.title,
         reference: image.reference,
         seed: image.seed,
+        secret: image.secret,
         messages: image.messages.map((message) => ({
           text: message.text,
           filter: message.filter,

@@ -89,9 +89,10 @@
    * file holds no text element, so nothing can be selected or searched.
    * The raster already has the transparent corner and the cutting guide;
    * the clip path repeats the outline for renderers that ignore alpha.
+   * `mirrored` is for the back of the card.
    */
-  function buildSvg(pngBytes, notch, description) {
-    const outline = Sheet.outlinePathData(notch);
+  function buildSvg(pngBytes, notch, description, mirrored) {
+    const outline = Sheet.outlinePathData(notch, mirrored);
     return [
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"' +
@@ -133,6 +134,7 @@
 
   const PRINT_LAYOUTS = Object.freeze({
     'a4x4': Object.freeze({ page: '210mm 297mm', label: 'Feuille A4 — 4 images joueurs (2 × 2)' }),
+    'a4x4rv': Object.freeze({ page: '210mm 297mm', label: 'Feuille A4 recto verso — 4 images joueurs et leurs versos (2 pages)' }),
     'a4x1': Object.freeze({ page: '210mm 297mm', label: 'Feuille A4 — 1 exemplaire avec repères de coupe' }),
     'a6': Object.freeze({ page: '105mm 148mm', label: 'Page A6 — 1 exemplaire pleine page' }),
   });
@@ -177,39 +179,49 @@
   }
 
   /*
-   * Fill the print container with one physical page and set the matching
-   * @page size. `imageUrls` point to the flattened sheet PNGs, one per spot
-   * of the layout (four for the 2 × 2 sheet, in reading order).
+   * Fill the print container and set the matching @page size.
+   * `pages` holds one entry per physical page: { urls, back }, where `urls`
+   * point to the flattened sheet PNGs, one per spot of the layout (four for
+   * the 2 × 2 sheets, in reading order). A `back` page is laid out mirrored,
+   * so that each back falls behind its front when the sheet is turned over
+   * on its long edge.
    * Resolves once every image is decoded and ready to print.
    */
-  function preparePrint(root, pageStyle, layoutId, imageUrls) {
+  function preparePrint(root, pageStyle, layoutId, pages) {
     const layout = PRINT_LAYOUTS[layoutId];
+    const sheet = layoutId === 'a4x4' || layoutId === 'a4x4rv';
     pageStyle.textContent = '@page { size: ' + layout.page + '; margin: 0; }';
     root.textContent = '';
 
-    const page = document.createElement('div');
-    page.className = 'print-page print-' + layoutId;
-    let spots;
-    if (layoutId === 'a4x4') {
-      spots = [[0, SHEET_TOP], [PAGE.width, SHEET_TOP], [0, SHEET_TOP + PAGE.height], [PAGE.width, SHEET_TOP + PAGE.height]];
-    } else if (layoutId === 'a4x1') {
-      spots = [[(210 - PAGE.width) / 2, (297 - PAGE.height) / 2]];
-      page.insertAdjacentHTML('beforeend', cropMarksSvg(spots[0][0], spots[0][1]));
-    } else {
-      spots = [[0, 0]];
-    }
-    const images = spots.map((spot, index) => {
-      const img = document.createElement('img');
-      img.alt = '';
-      img.style.left = spot[0] + 'mm';
-      img.style.top = spot[1] + 'mm';
-      img.src = imageUrls[index];
-      page.appendChild(img);
-      return img;
+    const images = [];
+    pages.forEach((content) => {
+      const page = document.createElement('div');
+      page.className = 'print-page print-' + (sheet ? 'a4x4' : layoutId);
+      let spots;
+      if (sheet) {
+        const columns = content.back ? [PAGE.width, 0] : [0, PAGE.width];
+        spots = [[columns[0], SHEET_TOP], [columns[1], SHEET_TOP],
+                 [columns[0], SHEET_TOP + PAGE.height], [columns[1], SHEET_TOP + PAGE.height]];
+      } else if (layoutId === 'a4x1') {
+        spots = [[(210 - PAGE.width) / 2, (297 - PAGE.height) / 2]];
+        page.insertAdjacentHTML('beforeend', cropMarksSvg(spots[0][0], spots[0][1]));
+      } else {
+        spots = [[0, 0]];
+      }
+      spots.forEach((spot, index) => {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.style.left = spot[0] + 'mm';
+        img.style.top = spot[1] + 'mm';
+        img.src = content.urls[index];
+        page.appendChild(img);
+        images.push(img);
+      });
+      // Over the images: the lines run along their edges. The cards are cut
+      // from the front, so a back page has none.
+      if (sheet && !content.back) page.insertAdjacentHTML('beforeend', cutLinesSvg());
+      root.appendChild(page);
     });
-    // Over the images: the lines run along their edges.
-    if (layoutId === 'a4x4') page.insertAdjacentHTML('beforeend', cutLinesSvg());
-    root.appendChild(page);
 
     return Promise.all(images.map((img) => (
       img.decode ? img.decode().catch(() => undefined) : Promise.resolve()

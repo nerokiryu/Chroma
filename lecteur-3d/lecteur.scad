@@ -142,7 +142,8 @@ funnel_len = 14;
 // Ramp of the floor at the entry of the channel: length and drop
 ramp_len = 6;
 ramp_drop = 0.6;
-// Thumb slot through the back: width, lower and upper end (from the bottom edge of the card)
+// Thumb slot through the back: width, lower and upper end (from the bottom edge of the card).
+// The secret digit on the back of a card is read through it: keep READER_HOLE in js/config.js in step.
 thumb_w = 24;
 thumb_y0 = 46;
 thumb_y1 = 88;
@@ -163,6 +164,10 @@ engrave = 0.4;
 line = 0.8;
 label_size = 5;
 label_font = "DejaVu Sans:style=Bold";
+// Row of dashes under the name on the back: number, length and pitch
+back_dashes = 11;
+back_dash_len = 5;
+back_dash_pitch = 8;
 // Thickness of the diagonal wall along the cut corner of the card
 corner_wall = 5;
 // Small 45° clip of the other outer corners, large one on the tab
@@ -415,10 +420,12 @@ module back_art2d() {
     stroke(line) offset(delta = -4) body2d();
     offset(delta = rim + 1.2) pinch2d();
   }
-  translate([mid_x, 124]) mirror([1, 0, 0])
-    text("CHROMA", size = 9, font = label_font, halign = "center", valign = "center", spacing = 1.12);
-  translate([mid_x, 112.5]) mirror([1, 0, 0])
-    text("ATELIER D'INDICES", size = 4.2, font = label_font, halign = "center", valign = "center", spacing = 1.1);
+  translate([mid_x, 122]) mirror([1, 0, 0])
+    text("C.H.R.O.M.A", size = 9, font = label_font, halign = "center", valign = "center", spacing = 1.08);
+  // A row of dashes under it
+  for (k = [0 : back_dashes - 1])
+    translate([mid_x + (k - back_dashes / 2) * back_dash_pitch + (back_dash_pitch - back_dash_len) / 2, 111.2])
+      square([back_dash_len, 1.4]);
   // The thumb slot, and the way the card goes out
   stroke(line) offset(r = 3.2) thumb2d();
   for (k = [0 : 1])

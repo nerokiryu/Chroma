@@ -1,8 +1,8 @@
 /*
  * Organiser solution ("Corrigé MJ"): the messages in clear text at
- * their real locations, with numbers and filter assignments. It uses the
- * same sheet geometry and text layout as the encoded image and is clearly
- * marked as reserved for organisers.
+ * their real locations, with numbers and filter assignments, and the secret
+ * number of the back. It uses the same sheet geometry and text layout as
+ * the encoded image and is clearly marked as reserved for organisers.
  */
 (function (global) {
   'use strict';
@@ -90,6 +90,24 @@
         Chroma.Layout.drawLines(ctx, layout.fit, k);
       }
     });
+
+    // Secret digit of the back, between the two rows of messages.
+    if (project.secret) {
+      const hole = C.READER_HOLE;
+      const box = { x: hole.x - 26, y: hole.y - 10, w: 52, h: 20 };
+      ctx.save();
+      ctx.strokeStyle = '#5b6074';
+      ctx.lineWidth = 0.3 * k;
+      ctx.setLineDash([1.2 * k, 0.8 * k]);
+      ctx.strokeRect(box.x * k, box.y * k, box.w * k, box.h * k);
+      ctx.restore();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#1b1e2b';
+      ctx.font = '700 ' + 2.3 * k + 'px ' + C.FONTS.message;
+      ctx.fillText('Chiffre secret au verso', hole.x * k, (box.y + 4.6) * k);
+      ctx.font = '700 ' + 9 * k + 'px ' + C.FONTS.message;
+      ctx.fillText(project.secret, hole.x * k, (box.y + 15.6) * k);
+    }
 
     // Footer, kept clear of the corner cut.
     const footer = ['Ne pas distribuer aux joueurs'];

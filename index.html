@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chroma — Atelier d’indices</title>
   <meta name="description" content="Créez des indices cachés imprimables pour « Couleurs &amp; Caste » : quatre messages secrets dans une seule image A6, révélés par des filtres colorés.">
-  <link rel="stylesheet" href="css/app.css?v=21">
+  <link rel="stylesheet" href="css/app.css?v=25">
   <style id="print-page-style">@page { size: 210mm 297mm; margin: 0; }</style>
 </head>
 <body>
@@ -91,7 +91,16 @@
                 </div>
                 <button type="button" class="btn" id="btn-reseed">Nouveau camouflage</button>
               </div>
-              <p class="hint">La graine reproduit exactement le même motif. « Nouveau camouflage » change le motif sans toucher aux messages ni à leurs emplacements.</p>
+              <p class="hint">La graine reproduit exactement le même motif, au recto comme au verso. « Nouveau camouflage » change le motif sans toucher aux messages ni à leurs emplacements.</p>
+            </section>
+
+            <section class="panel" aria-labelledby="panel-secret">
+              <h2 id="panel-secret">Chiffre secret au verso <span class="scope" data-scope="image" hidden></span></h2>
+              <div class="field">
+                <label for="secret">Chiffre secret (de 1 à 9)</label>
+                <input type="text" id="secret" class="secret-input" maxlength="1" inputmode="numeric" pattern="[1-9]?" autocomplete="off">
+              </div>
+              <p class="hint">Il n’est pas tracé à part : au dos de la carte, exactement derrière la fenêtre du dos du lecteur, ce sont les courbes qui couvrent la page qui le forment en se croisant. De faux chiffres sont formés de la même façon ailleurs : voyez l’onglet « Verso ». Laissez le champ vide pour une carte sans chiffre secret.</p>
             </section>
 
             <section class="panel" aria-labelledby="panel-filters">
@@ -128,6 +137,20 @@
                 <label for="contrast">Contraste des messages <output id="contrast-out" for="contrast"></output></label>
                 <input type="range" id="contrast" min="20" max="100" step="1">
                 <p class="hint">Plus fort : plus lisible à travers le filtre, mais plus facile à deviner sans filtre.</p>
+              </div>
+              <div class="field">
+                <label for="verso-decoys">Verso : faux chiffres <output id="verso-decoys-out" for="verso-decoys"></output></label>
+                <input type="range" id="verso-decoys" min="0" max="8" step="1">
+              </div>
+              <div class="field">
+                <label for="verso-curves">Verso : courbes aléatoires <output id="verso-curves-out" for="verso-curves"></output></label>
+                <input type="range" id="verso-curves" min="0" max="120" step="1">
+                <p class="hint">Avec 8 faux chiffres, chaque chiffre de 1 à 9 figure une fois sur la page. Sans faux chiffres, le seul chiffre du verso est le bon : il se repère sans lecteur. Près de la moitié des courbes roulent en chemin : boucles, crochets et lacets, pour qu’une boucle sur la page ne soit pas toujours un chiffre. Plus de courbes : le chiffre se fond mieux dans la page, mais se lit aussi moins vite dans le lecteur.</p>
+              </div>
+              <div class="field">
+                <label for="verso-visibility">Verso : visibilité des chiffres <output id="verso-visibility-out" for="verso-visibility"></output></label>
+                <input type="range" id="verso-visibility" min="0" max="100" step="1">
+                <p class="hint">À 0 %, le chiffre n’est fait que de courbes qui se croisent, du même trait que les autres. Si, sur une carte imprimée, il ne se lit pas dans le lecteur, montez ce réglage : les courbes sont alors tracées d’un trait plus appuyé là où elles forment un chiffre ou une boucle. Le chiffre se lit mieux, mais se repère aussi mieux sur la page.</p>
               </div>
             </section>
 
@@ -175,6 +198,7 @@
               <button type="button" role="tab" class="tab" data-mode="encoded" id="tab-encoded" aria-controls="stage">Image codée</button>
               <button type="button" role="tab" class="tab" data-mode="solution" id="tab-solution" aria-controls="stage">Corrigé MJ</button>
               <button type="button" role="tab" class="tab" data-mode="calibration" id="tab-calibration" aria-controls="stage">Test filtres</button>
+              <button type="button" role="tab" class="tab" data-mode="verso" id="tab-verso" aria-controls="stage">Verso</button>
             </div>
 
             <p class="mode-note" id="mode-note"></p>
@@ -184,7 +208,7 @@
             </div>
 
             <div class="toggles">
-              <label class="check"><input type="checkbox" id="toggle-guides"> Afficher les emplacements — aperçu uniquement</label>
+              <label class="check"><input type="checkbox" id="toggle-guides"> <span id="guides-label">Afficher les emplacements — aperçu uniquement</span></label>
               <label class="check"><input type="checkbox" id="toggle-enhance"> Renfort numérique du contraste — traitement d’écran, hors simulation optique</label>
             </div>
 
@@ -257,10 +281,27 @@
           </article>
 
           <article class="panel">
+            <h2>Chiffre secret au verso</h2>
+            <p>Chaque image peut porter au dos un chiffre secret, de 1 à 9. Glissée dans le lecteur, la carte ne montre que lui par la fenêtre du dos du lecteur (la fente du pouce).</p>
+            <ul>
+              <li>Saisissez le chiffre dans « Chiffre secret au verso », puis ouvrez l’onglet « Verso ». Cochez « Afficher la fenêtre du lecteur » pour voir ce que le lecteur laisse apparaître ; ce repère n’est jamais imprimé.</li>
+              <li>Le chiffre n’est pas composé avec une police et n’est pas tracé à part : il est formé par une à trois longues courbes, du même trait que toutes les autres, qui traversent la page et se croisent ou se replient derrière la fenêtre. Les angles d’un 4 sont trois croisements, ceux d’un 1 ou d’un 7 un repli net d’une seule courbe, un 8 deux courbes en S qui se croisent trois fois. Il est tracé en grand (21 à 32 mm de haut), à une taille et sous une inclinaison qui changent d’une carte à l’autre.</li>
+              <li>Pour le lire, cherchez dans la fenêtre les angles vifs et les boucles : les autres courbes n’en font pas. Aucune d’elles ne longe un trait droit du chiffre, et cinq au plus le traversent.</li>
+              <li>De faux chiffres, formés de la même façon, occupent le reste de la page. Près de la moitié des autres courbes roulent en chemin : boucles, crochets et lacets. Ni les faux chiffres ni ces boucles ne peuvent apparaître dans la fenêtre du lecteur.</li>
+              <li>Il n’y a pas de 0 : deux courbes qui se croisent deux fois en dessinent un par hasard, un peu partout.</li>
+              <li>Le verso suit la graine de l’image : « Nouveau camouflage » en change aussi le tracé. Le nombre de faux chiffres et de courbes, ainsi que la visibilité des chiffres, se règlent dans « Camouflage et contraste », pour toutes les images. Vérifiez sur une carte imprimée que le chiffre se lit dans le lecteur ; sinon, réduisez le nombre de courbes ou montez un peu la visibilité.</li>
+              <li><strong>Limite à connaître :</strong> une fenêtre ne décode rien, elle cadre seulement une partie de la page. Sans lecteur, on voit plusieurs chiffres parmi les boucles sans savoir lequel compte ; un joueur qui sait où se trouve la fenêtre peut retrouver le bon. Ne confiez pas à ce chiffre un secret plus important qu’un code de jeu.</li>
+              <li>Le « Corrigé MJ » rappelle le chiffre secret de l’image.</li>
+            </ul>
+          </article>
+
+          <article class="panel">
             <h2>Imprimer et découper</h2>
             <ul>
               <li>Utilisez « Imprimer / PDF ». Sur papier A4, la mise en page « 4 images joueurs » place quatre cartes A6 sur une feuille, sans perte de papier : une carte par onglet, dans l’ordre des onglets (en haut à gauche, en haut à droite, en bas à gauche, en bas à droite). Avec moins de quatre images, elles sont répétées pour remplir la feuille ; avec une seule, vous obtenez quatre exemplaires.</li>
-              <li>Le « Corrigé MJ », « Test filtres » et les exports PNG et SVG portent sur l’image de l’onglet affiché.</li>
+              <li>Le « Corrigé MJ », « Test filtres », le « Verso » et les exports PNG et SVG portent sur l’image de l’onglet affiché.</li>
+              <li>Pour imprimer les versos au dos des cartes, choisissez « Feuille A4 recto verso » : la page 1 porte les images codées, la page 2 leurs versos, disposés en miroir. Dans la boîte d’impression, activez le recto verso avec <strong>retournement sur le bord long</strong>. Sans recto verso automatique, imprimez la page 1, remettez la feuille en la retournant sur son bord long, puis imprimez la page 2 ; ou collez les deux feuilles dos à dos.</li>
+              <li>Les deux faces d’une feuille ne tombent jamais exactement l’une derrière l’autre : le chiffre secret garde 2,5 mm de marge dans la fenêtre du lecteur, et les faux chiffres en restent à plus de 3 mm. Vérifiez sur un essai, carte en place dans le lecteur.</li>
               <li>Imprimez toujours à <strong>100 %</strong> (« Taille réelle »), sans « Ajuster à la page », avec les marges réglées sur « Aucune ».</li>
               <li>Pour la feuille de quatre : coupez le long des deux lignes pointillées imprimées entre les cartes, au milieu de la feuille dans chaque sens (à 105 mm du bord gauche et à 148,5 mm du haut). Ces lignes ne sont imprimées que sur cette planche. La plupart des imprimantes laissent une fine marge blanche au bord de la feuille ; les messages en sont éloignés d’au moins 7 mm.</li>
               <li>Coupez ensuite le <strong>coin inférieur gauche</strong> de chaque carte le long du pointillé : coupe à 45°, de la même longueur sur les deux bords (10 mm par défaut, réglable de 3 à 15 mm).</li>
@@ -340,16 +381,17 @@
     </article>
   </template>
 
-  <script src="js/config.js?v=21"></script>
-  <script src="js/filter-model.js?v=21"></script>
-  <script src="js/random.js?v=21"></script>
-  <script src="js/project.js?v=21"></script>
-  <script src="js/layout.js?v=21"></script>
-  <script src="js/sheet.js?v=21"></script>
-  <script src="js/encoder.js?v=21"></script>
-  <script src="js/solution.js?v=21"></script>
-  <script src="js/filters.js?v=21"></script>
-  <script src="js/exporters.js?v=21"></script>
-  <script src="js/app.js?v=21"></script>
+  <script src="js/config.js?v=25"></script>
+  <script src="js/filter-model.js?v=25"></script>
+  <script src="js/random.js?v=25"></script>
+  <script src="js/project.js?v=25"></script>
+  <script src="js/layout.js?v=25"></script>
+  <script src="js/sheet.js?v=25"></script>
+  <script src="js/verso.js?v=25"></script>
+  <script src="js/encoder.js?v=25"></script>
+  <script src="js/solution.js?v=25"></script>
+  <script src="js/filters.js?v=25"></script>
+  <script src="js/exporters.js?v=25"></script>
+  <script src="js/app.js?v=25"></script>
 </body>
 </html>

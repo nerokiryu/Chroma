@@ -38,7 +38,17 @@
       slug: 'test-filtres',
       note: 'Feuille d’essai : même codage, mêmes réglages et mêmes emplacements, avec des phrases témoins à la place de vos secrets.',
     },
+    verso: {
+      label: 'Verso',
+      slug: 'verso',
+      note: 'Dos de la carte : le chiffre secret est formé par des courbes qui se croisent, parmi de faux chiffres et des boucles tracés de la même façon. Seule la fenêtre au dos du lecteur l’isole.',
+    },
   });
+
+  // Modes drawn in plain ink: no filter simulation, and quick to render.
+  const isPlain = (mode) => mode === 'solution' || mode === 'verso';
+  // Print layouts that put four cards on one A4 sheet.
+  const isSheet = (layout) => layout === 'a4x4' || layout === 'a4x4rv';
 
   const $ = (id) => document.getElementById(id);
 
@@ -173,6 +183,7 @@
 
   function renderSheet(mode, dpi, index) {
     if (mode === 'solution') return Chroma.Solution.render(flat(index), { dpi });
+    if (mode === 'verso') return Chroma.Verso.render(flat(index), { dpi });
     return Encoder.render(flat(index), { dpi, calibration: mode === 'calibration' });
   }
 
@@ -221,7 +232,7 @@
       canvas.height = src.height;
     }
     const ctx = canvas.getContext('2d');
-    const filtered = ui.mode !== 'solution' && ui.filter !== 'none';
+    const filtered = !isPlain(ui.mode) && ui.filter !== 'none';
     if (!filtered) {
       ctx.putImageData(src, 0, 0);
       return;
@@ -253,7 +264,7 @@
   function scheduleRender(delay) {
     clearTimeout(renderTimer);
     renderTimer = setTimeout(() => {
-      const heavy = ui.mode !== 'solution' && !cachedSheet(ui.mode) && !Encoder.hasLayers(flat());
+      const heavy = !isPlain(ui.mode) && !cachedSheet(ui.mode) && !Encoder.hasLayers(flat());
       if (heavy) {
         showBusy('Calcul du camouflage…');
         // Let the browser paint the busy note before the heavy work.
@@ -264,11 +275,24 @@
     }, delay);
   }
 
+  // Editing guides, preview only: the message locations, or on the back of
+  // the card what the opening of the reader leaves visible.
   function updateGuides() {
     const svg = $('guides');
+    const verso = ui.mode === 'verso';
+    $('guides-label').textContent = verso
+      ? 'Afficher la fenêtre du lecteur — aperçu uniquement'
+      : 'Afficher les emplacements — aperçu uniquement';
     // SVG elements have no `hidden` property: toggle the attribute.
     svg.toggleAttribute('hidden', !ui.guides);
     if (!ui.guides) return;
+    if (verso) {
+      const opening = Chroma.Verso.holePathData();
+      svg.innerHTML = '<path class="hole-shade" fill-rule="evenodd" d="' +
+        Chroma.Sheet.outlinePathData(project.notch, true) + opening + '"/>' +
+        '<path class="hole-edge" d="' + opening + '"/>';
+      return;
+    }
     const parts = currentImage().messages.map((message, index) => {
       const r = C.REGION_BY_ID[message.position];
       return '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" rx="1"/>' +
@@ -356,8 +380,8 @@
   /* ------------------------------------------------------------------ */
 
   function effectivePrintLayout() {
-    // The 4-up sheet is for player images only.
-    if (ui.printLayout === 'a4x4' && ui.mode !== 'encoded') return 'a4x1';
+    // The 4-up sheets are for what the players get: images and their backs.
+    if (isSheet(ui.printLayout) && ui.mode !== 'encoded' && ui.mode !== 'verso') return 'a4x1';
     return ui.printLayout;
   }
 
@@ -371,11 +395,13 @@
     $('stage').setAttribute('aria-labelledby', 'tab-' + ui.mode);
 
     const note = $('mode-note');
-    note.textContent = mode.note;
+    note.textContent = ui.mode === 'verso' && !currentImage().secret
+      ? 'Dos de la carte : aucun chiffre secret n’est saisi pour cette image. Le verso ne porte que de faux chiffres et des courbes aléatoires.'
+      : mode.note;
     note.classList.toggle('is-organizer', ui.mode === 'solution');
 
     // The filter simulation only makes sense on encoded pixels.
-    const filtersOff = ui.mode === 'solution';
+    const filtersOff = isPlain(ui.mode);
     $('filter-group').classList.toggle('is-disabled', filtersOff);
     document.querySelectorAll('input[name="sim-filter"]').forEach((radio) => {
       radio.disabled = filtersOff;
@@ -386,7 +412,9 @@
 
     const simNote = $('sim-note');
     if (filtersOff) {
-      simNote.textContent = 'Le corrigé s’affiche sans simulation de filtre.';
+      simNote.textContent = ui.mode === 'verso'
+        ? 'Le verso se lit sans filtre. Les exports et l’impression ne contiennent jamais le repère de la fenêtre du lecteur.'
+        : 'Le corrigé s’affiche sans simulation de filtre.';
     } else if (ui.filter === 'none') {
       simNote.textContent = 'Aperçu sans filtre. Les exports et l’impression ne contiennent jamais ni filtre simulé ni repères d’emplacement.';
     } else {
@@ -404,8 +432,9 @@
 
     const select = $('print-layout');
     const layout = effectivePrintLayout();
+    const players = ui.mode === 'encoded' || ui.mode === 'verso';
     Array.from(select.options).forEach((option) => {
-      option.disabled = option.value === 'a4x4' && ui.mode !== 'encoded';
+      option.disabled = isSheet(option.value) && !players;
     });
     select.value = layout;
     // The 2 × 2 sheet takes one image per tab and repeats them until it is full.
@@ -417,18 +446,22 @@
     ][count - 1];
     const one = '1 exemplaire « ' + mode.label + ' »' + (count > 1 ? ' de l’image ' + (ui.image + 1) : '');
     const summary = {
-      a4x4: 'Impression : ' + sheetContent + ' sur une feuille A4, à 100 %. À couper le long des deux lignes pointillées.',
+      a4x4: ui.mode === 'verso'
+        ? 'Impression : les versos des mêmes images, disposés en miroir pour venir au dos de la planche des images codées. Remettez la feuille dans l’imprimante en la retournant sur son bord long, à 100 %.'
+        : 'Impression : ' + sheetContent + ' sur une feuille A4, à 100 %. À couper le long des deux lignes pointillées.',
+      a4x4rv: 'Impression recto verso, 2 pages : ' + sheetContent + ' puis leurs versos, disposés en miroir. Dans la boîte d’impression, choisissez « Recto verso » avec retournement sur le bord long, à 100 %. À couper le long des deux lignes pointillées du recto.',
       a4x1: 'Impression : ' + one + ' centré sur une feuille A4, à 100 %, avec repères de coupe.',
       a6: 'Impression : ' + one + ' sur une page A6 (105 × 148 mm), à 100 %.',
     }[layout];
     $('print-summary').textContent = summary +
-      (ui.mode !== 'encoded' ? ' La planche de 4 est réservée à l’image codée.' : '');
+      (players ? '' : ' Les planches de 4 sont réservées aux images codées et à leurs versos.');
   }
 
   function setMode(mode) {
     if (!MODES[mode] || mode === ui.mode) return;
     ui.mode = mode;
     updateModeUi();
+    updateGuides();
     scheduleRender(0);
   }
 
@@ -475,6 +508,10 @@
     $('contrast').value = project.contrast;
     $('notch').value = project.notch;
     $('seed').value = image.seed;
+    $('secret').value = image.secret;
+    $('verso-decoys').value = project.verso.decoys;
+    $('verso-curves').value = project.verso.curves;
+    $('verso-visibility').value = project.verso.visibility;
     document.querySelectorAll('input[name="density"]').forEach((radio) => {
       radio.checked = radio.value === project.density;
     });
@@ -596,6 +633,9 @@
   function updateOutputs() {
     $('contrast-out').textContent = Math.round(project.contrast) + ' %';
     $('notch-out').textContent = formatNumber(project.notch) + ' mm';
+    $('verso-decoys-out').textContent = String(project.verso.decoys);
+    $('verso-curves-out').textContent = String(project.verso.curves);
+    $('verso-visibility-out').textContent = Math.round(project.verso.visibility) + ' %';
   }
 
   function replaceProject(next, message) {
@@ -951,7 +991,8 @@
 
   // Unfiltered sheet of an image as a canvas: never the preview canvas.
   function canvasForExport(mode, dpi, index) {
-    if (dpi !== C.BASE_DPI) return renderSheet(mode, dpi, index).canvas;
+    // The back is quick to draw: it does not take a slot of the cache.
+    if (dpi !== C.BASE_DPI || mode === 'verso') return renderSheet(mode, dpi, index).canvas;
     const pixels = getSheet(mode, index).pixels;
     const canvas = Chroma.Sheet.createCanvas(pixels.width, pixels.height);
     canvas.getContext('2d').putImageData(pixels, 0, 0);
@@ -991,7 +1032,7 @@
   // SVG of the edited image.
   function buildSvgText(mode) {
     return Exporters.canvasToPngBytes(canvasForExport(mode, C.BASE_DPI), C.BASE_DPI).then((bytes) => (
-      Exporters.buildSvg(bytes, project.notch, 'Chroma — ' + MODES[mode].label)
+      Exporters.buildSvg(bytes, project.notch, 'Chroma — ' + MODES[mode].label, mode === 'verso')
     ));
   }
 
@@ -1022,50 +1063,62 @@
     printUrls = [];
   }
 
-  // Images a layout prints, one per spot. The 2 × 2 sheet takes the images
-  // of the project in tab order and repeats them until it is full.
-  function printedImages(layout) {
-    if (layout !== 'a4x4') return [ui.image];
-    return [0, 1, 2, 3].map((spot) => spot % project.images.length);
+  /*
+   * What a layout prints: the images, one per spot, and one page per mode.
+   * The 2 × 2 sheets take the images of the project in tab order and repeat
+   * them until the sheet is full; the two-sided one adds their backs.
+   */
+  function printPlan() {
+    const layout = effectivePrintLayout();
+    return {
+      layout,
+      images: isSheet(layout) ? [0, 1, 2, 3].map((spot) => spot % project.images.length) : [ui.image],
+      modes: layout === 'a4x4rv' ? ['encoded', 'verso'] : [ui.mode],
+    };
   }
 
-  // Build the dedicated print page; resolves when it is ready to print.
+  // Build the dedicated print pages; resolves when they are ready to print.
   async function preparePrintJob() {
-    const layout = effectivePrintLayout();
-    const mode = layout === 'a4x4' ? 'encoded' : ui.mode;
-    const images = printedImages(layout);
-    const urls = Object.create(null);
+    const plan = printPlan();
+    const urls = [];
     let busy = false;
     try {
-      for (const index of images) {
-        if (urls[index]) continue;
-        if (mode !== 'solution' && !cachedSheet(mode, index)) {
-          busy = true;
-          showBusy('Préparation de l’image ' + (index + 1) + '…');
-          // Let the browser paint the note before the heavy work.
-          await new Promise((resolve) => setTimeout(resolve, 30));
+      const pages = [];
+      for (const mode of plan.modes) {
+        const byImage = Object.create(null);
+        for (const index of plan.images) {
+          if (byImage[index]) continue;
+          if (!isPlain(mode) && !cachedSheet(mode, index)) {
+            busy = true;
+            showBusy('Préparation de l’image ' + (index + 1) + '…');
+            // Let the browser paint the note before the heavy work.
+            await new Promise((resolve) => setTimeout(resolve, 30));
+          }
+          const bytes = await Exporters.canvasToPngBytes(canvasForExport(mode, C.BASE_DPI, index), C.BASE_DPI);
+          byImage[index] = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+          urls.push(byImage[index]);
         }
-        const bytes = await Exporters.canvasToPngBytes(canvasForExport(mode, C.BASE_DPI, index), C.BASE_DPI);
-        urls[index] = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+        pages.push({ urls: plan.images.map((index) => byImage[index]), back: mode === 'verso' });
       }
       clearPrintJob();
-      printUrls = Object.keys(urls).map((index) => urls[index]);
-      await Exporters.preparePrint($('print-root'), $('print-page-style'), layout, images.map((index) => urls[index]));
+      printUrls = urls;
+      await Exporters.preparePrint($('print-root'), $('print-page-style'), plan.layout, pages);
     } catch (err) {
-      Object.keys(urls).forEach((index) => URL.revokeObjectURL(urls[index]));
+      urls.forEach((url) => URL.revokeObjectURL(url));
       throw err;
     } finally {
       if (busy) $('busy').hidden = true;
     }
-    return { layout, mode, images };
+    return { layout: plan.layout, mode: plan.modes[0], modes: plan.modes, images: plan.images };
   }
 
   function printDocument() {
     return withBusyButton($('btn-print'), () => preparePrintJob().then((job) => {
       // The document title becomes the default PDF file name.
       const previousTitle = document.title;
-      const sheet = job.layout === 'a4x4' && project.images.length > 1;
-      document.title = (sheet ? Exporters.fileStem(flat(0)) + '-planche' : imageStem(job.images[0])) + '-' + MODES[job.mode].slug;
+      const sheet = isSheet(job.layout) && project.images.length > 1;
+      document.title = (sheet ? Exporters.fileStem(flat(0)) + '-planche' : imageStem(job.images[0])) + '-' +
+        (job.modes.length > 1 ? 'recto-verso' : MODES[job.mode].slug);
       global.print();
       document.title = previousTitle;
     }));
@@ -1152,6 +1205,24 @@
       project.notch = Chroma.Sheet.clampNotch(Number(event.target.value));
       updateOutputs();
       projectChanged(90);
+    });
+
+    const secretInput = $('secret');
+    secretInput.addEventListener('input', () => {
+      // Digits only: anything else typed or pasted is dropped.
+      const value = secretInput.value.replace(/[^1-9]/g, '').slice(0, C.LIMITS.secretMax);
+      if (secretInput.value !== value) secretInput.value = value;
+      if (currentImage().secret === value) return;
+      currentImage().secret = value;
+      updateModeUi();
+      projectChanged(120);
+    });
+    ['decoys', 'curves', 'visibility'].forEach((key) => {
+      $('verso-' + key).addEventListener('input', (event) => {
+        project.verso[key] = Number(event.target.value);
+        updateOutputs();
+        projectChanged(90);
+      });
     });
 
     const seedInput = $('seed');

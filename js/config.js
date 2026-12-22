@@ -22,6 +22,15 @@
     Object.freeze({ id: 'bas-droite', label: 'Bas droite', x: 56, y: 112, w: 42, h: 28 }),
   ]);
 
+  /*
+   * Opening in the back of the reader (its thumb slot), through which the
+   * secret number printed on the back of the card is read: centre, width and
+   * height in mm, from the upper-left corner of the FRONT of the card. It is
+   * a vertical slot with round ends. Keep it in step with thumb_w, thumb_y0
+   * and thumb_y1 in lecteur-3d/lecteur.scad.
+   */
+  const READER_HOLE = Object.freeze({ x: 52.5, y: 81, w: 24, h: 42 });
+
   // Linear-light RGB of a "#rrggbb" colour.
   function linearRgb(hex) {
     return [1, 3, 5].map((i) => {
@@ -79,6 +88,16 @@
     referenceMax: 24,
     // Images (cards) per project: one A4 sheet holds four A6 cards.
     imagesMax: 4,
+    // The secret number on the back of a card is a single digit, 1 to 9: a
+    // 0 would be two curves that cross twice, which happens by chance.
+    secretMax: 1,
+    // Back of the cards: fake digits (with eight, every digit from 1 to 9
+    // is on the page once), random curves across the page, and
+    // how much heavier than the others a curve is drawn where it forms a
+    // digit (%). At 0, the default, the digit is only curves that cross.
+    decoys: Object.freeze({ min: 0, max: 8, default: 8 }),
+    curves: Object.freeze({ min: 0, max: 120, default: 60 }),
+    visibility: Object.freeze({ min: 0, max: 100, default: 0 }),
     contrast: Object.freeze({ min: 20, max: 100, default: 40 }),
     intensity: Object.freeze({ min: 40, max: 150 }),
     // Above `standard`, a weakly selective filter gets a reinforced camouflage.
@@ -145,10 +164,11 @@
 
   Chroma.Config = Object.freeze({
     APP_ID: 'chroma-atelier-indices',
-    PROJECT_VERSION: 16,
+    PROJECT_VERSION: 20,
     STORAGE_KEY: 'chroma.atelier.projet',
     PAGE,
     NOTCH,
+    READER_HOLE,
     REGIONS,
     REGION_BY_ID: byId(REGIONS),
     FILTERS,

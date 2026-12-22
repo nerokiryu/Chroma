@@ -6,7 +6,8 @@ murder mystery game “Couleurs & Caste”. Players reveal the clues with physic
 colour filters (Rouge, Vert, Bleu, Violet) and a windowed reader.
 
 A project holds up to four such images, one per tab, and can print them
-together on one A4 sheet.
+together on one A4 sheet. The back of each card can carry a secret digit that
+only shows through the opening in the back of the reader.
 
 ## Running
 
@@ -23,8 +24,9 @@ The folder can be deployed as-is on any static host.
 The tab bar above the editor lists the images of the project (one to four).
 
 - Each image has its own title, reference, four messages (text, filter,
-  position, encoding colour) and camouflage seed. The “Corrigé MJ”, the
-  “Test filtres” sheet and the PNG/SVG exports are those of the selected tab.
+  position, encoding colour), camouflage seed and secret digit. The “Corrigé
+  MJ”, the “Test filtres” sheet, the “Verso” and the PNG/SVG exports are those
+  of the selected tab.
 - The filter colours, the per-filter sliders, the camouflage density, the
   contrast and the corner cut describe the physical material and are shared by
   all the images: tuning a filter once applies to every card.
@@ -35,13 +37,65 @@ The tab bar above the editor lists the images of the project (one to four).
 - The JSON project holds all the images and the shared settings; “Nouveau
   projet” goes back to a single example image.
 
+## Secret digit on the back (“Verso”)
+
+Each image can carry a secret digit (1–9) on its back. With the card in the
+reader, only that digit shows through the opening in the back of the reader
+(its thumb slot, 24 × 42 mm).
+
+- Type the digit in “Chiffre secret au verso” and open the “Verso” preview.
+  “Afficher la fenêtre du lecteur” darkens everything the reader hides; that
+  guide is never exported or printed.
+- The back is covered with long curves, all drawn with the same 0.3 mm pen.
+  The digit is not drawn as such: it is the figure that one to three of
+  those curves make where they cross each other or bend, exactly behind the
+  opening. The corner of a 1 or a 7 is one curve bending sharply, a 4 is two
+  curves (one bends from the slope into the bar, the stem crosses it), an 8
+  is two S-shaped curves that cross three times, a 6 is one curve that rolls
+  across itself. Each of these curves then carries on across the page like
+  any other.
+- The digit is large (21 to 32 mm high), at a size, width and tilt (up to
+  8°) that change from card to card.
+- To read it, look in the opening for sharp corners and loops: the other
+  curves there have none. No curve from elsewhere runs within 25° of a
+  straight stretch of the digit, and at most five cross it.
+- Fake digits made the same way fill the rest of the page: never the secret
+  one and never twice the same, so with eight of them every digit from 1 to 9
+  is on the page once.
+- Close to half of the other curves roll on their way: closed loops, bowls,
+  hooks and S-bends that are not digits.
+- There is no 0: two bowed curves that cross twice make one by chance, all
+  over the page.
+- The real digit stays 2.5 mm inside the opening; fake digits and curls stay
+  at least 3 mm outside it, because the two sides of a printed sheet never
+  register exactly.
+- Settings, in “Camouflage et contraste”, for all the images: the number of
+  fake digits (0–8), the number of curves (0–120, 60 by default; more blends
+  the digit better and makes it slower to read) and “Verso : visibilité des
+  chiffres” (0–100 %, 0 % by default). Above 0 %, a curve is drawn heavier,
+  up to 0.75 mm, where it forms a digit or a curl: a fallback if the digit
+  cannot be read on your prints, at the price of being easier to spot.
+- The drawing follows the seed of the image.
+- The “Corrigé MJ” recalls the digit.
+- Older projects: a two-digit number keeps its first digit and a 0 is
+  removed; the application says so when it opens the file.
+
+An opening cannot decode anything: it only frames a part of the page. Without
+the reader, a player sees several digits among the loops and cannot tell
+which one counts;
+someone who knows where the opening is can find the right one. Use it for a
+game code, not for anything that must stay secret. The position of the opening
+is `READER_HOLE` in `js/config.js` and must match `thumb_w`, `thumb_y0` and
+`thumb_y1` in `lecteur-3d/lecteur.scad`.
+
 ## Printing (A4 paper)
 
-“Imprimer / PDF” offers three dedicated layouts:
+“Imprimer / PDF” offers four dedicated layouts:
 
 | Layout | Page | Content |
 |---|---|---|
 | Feuille A4 — 4 images joueurs (default) | 210 × 297 mm | the player images of the tabs, 2 × 2, no wasted paper |
+| Feuille A4 recto verso — 4 images joueurs et leurs versos | 210 × 297 mm, 2 pages | page 1 as above, page 2 the backs of the same cards, mirrored |
 | Feuille A4 — 1 exemplaire | 210 × 297 mm | one centred copy of the selected image, with crop marks |
 | Page A6 | 105 × 148 mm | one full-page copy of the selected image |
 
@@ -49,6 +103,11 @@ The 2 × 2 sheet takes the images in tab order (upper left, upper right, lower
 left, lower right) and repeats them until the sheet is full: four images give
 one card each, two images two cards each, three images a second copy of the
 first one, and a single image four copies.
+
+For the two-sided layout, turn on duplex printing with **flip on long edge**:
+each back then falls behind its own front. Without automatic duplex, print
+page 1, put the sheet back turned over on its long edge and print page 2 (from
+the “Verso” tab, the plain 2 × 2 layout prints that page alone).
 
 Always print at **100 %** (“Taille réelle”), margins “Aucune”. Cut the 4-up
 sheet along the two dashed lines printed between the cards (the middle of the
@@ -195,11 +254,12 @@ and filter material. Use the “Test filtres” sheet and the calibration steps 
 | `js/config.js` | page geometry, regions, default filter colours, density levels, demo content |
 | `js/filter-model.js` | encoding and simulation parameters derived from a filter colour |
 | `js/random.js` | seeded PRNG and value noise |
-| `js/project.js` | project model (version 16: shared `filterColors`, `intensity`, `camouflage`, density, contrast and corner cut, plus `images`), validation, migration, JSON, localStorage |
+| `js/project.js` | project model (version 20: shared `filterColors`, `intensity`, `camouflage`, density, contrast, corner cut and `verso`, plus `images`, each with its `secret`), validation, migration, JSON, localStorage |
 | `js/layout.js` | text wrapping and font fitting inside a region |
-| `js/sheet.js` | A6 outline, 45° corner cut, cutting guide |
+| `js/sheet.js` | A6 outline, 45° corner cut, cutting guide (also mirrored, for the back) |
+| `js/verso.js` | back of the card: secret digit and fake digits made of long curves that cross and bend, rolling and random curves |
 | `js/encoder.js` | camouflage layers and hidden-message encoding |
-| `js/solution.js` | organizer answer sheet |
+| `js/solution.js` | organizer answer sheet (messages and secret digit) |
 | `js/filters.js` | filter simulation and optional on-screen contrast boost |
 | `js/exporters.js` | PNG (with pHYs), SVG, print layouts |
 | `js/app.js` | UI wiring, image tabs, cached two-stage preview |

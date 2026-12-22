@@ -42,7 +42,11 @@ the lock is too soft or too hard.
 - Nothing locks the card: held upside down, it can slide out of the open end.
 
 The thumb slot sits between the two rows of messages, so the floor is solid
-behind every message. The pinch notch uncovers only the top strip of the card,
+behind every message. It is also the window through which the secret digit
+printed on the back of a card is read (see the main README): the application
+draws that digit exactly behind it. If you move or resize the slot
+(`thumb_w`, `thumb_y0`, `thumb_y1`), change `READER_HOLE` in `js/config.js` to
+match. The pinch notch uncovers only the top strip of the card,
 where the title is. The NOIR plate has no notch: it covers the card entirely,
 and the card is then taken out through the back.
 
@@ -136,8 +140,8 @@ still print flat on the bed:
   around each window (outside the filter pocket, where the plate is thick), an emblem, data lines and a chip between the windows, a
   row of chevrons at the bottom (as in the machine-readable zone of a
   passport);
-- body: scale marks on the rails, and on the back a frame, “CHROMA — ATELIER
-  D'INDICES”, the emblem and arrows showing which way the card goes out.
+- body: scale marks on the rails, and on the back a frame, “C.H.R.O.M.A” over
+  a row of dashes, the emblem and arrows showing which way the card goes out.
 
 Set `artwork = false` (and `labels = false`) in `lecteur.scad` for plain parts.
 
