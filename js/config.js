@@ -31,6 +31,33 @@
    */
   const READER_HOLE = Object.freeze({ x: 52.5, y: 81, w: 24, h: 42 });
 
+  /*
+   * A filter of the reader is larger than its message region by this much on
+   * each side (mm). Keep it in step with window_margin + filter_ledge -
+   * filter_slack in lecteur-3d/lecteur.scad.
+   */
+  const READER_FILTER_MARGIN = 2;
+
+  /*
+   * Cutting with a Cricut machine, from a cut file (see Exporters).
+   *   matMargin    strip along the edges of a mat that Design Space does not
+   *                cut: 0.25 in. An A4 sheet is longer than what is left of
+   *                a 12 × 12 in mat, so the sheet lies with its top on the
+   *                top line of the mat grid and the cuts start this far
+   *                below it.
+   *   slit         width of the closed shape that stands for a cutting
+   *                line: the blade runs along both of its long sides
+   *   filterGap    space between two filters on their sheet
+   *   filterColumns, filters   filters per row, and how many per file
+   */
+  const CUTTER = Object.freeze({
+    matMargin: 6.35,
+    slit: 0.2,
+    filterGap: 3,
+    filterColumns: 4,
+    filters: Object.freeze({ min: 1, max: 24, default: 4 }),
+  });
+
   // Linear-light RGB of a "#rrggbb" colour.
   function linearRgb(hex) {
     return [1, 3, 5].map((i) => {
@@ -169,6 +196,8 @@
     PAGE,
     NOTCH,
     READER_HOLE,
+    READER_FILTER_MARGIN,
+    CUTTER,
     REGIONS,
     REGION_BY_ID: byId(REGIONS),
     FILTERS,

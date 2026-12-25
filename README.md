@@ -115,6 +115,34 @@ sheet in both directions; only this layout has them), then cut the bottom-left c
 card along the dashed guide. The corner size (3–15 mm, 10 by default) must
 match the notch of the physical reader.
 
+## Cutting with a Cricut
+
+“Découpe à la Cricut” downloads two cut files (SVG) for Cricut Design Space.
+They hold shapes to cut and no image: Chroma prints, the machine only cuts
+(no Print Then Cut, which is limited to two cards per A4 sheet and to one
+side). The accuracy is that of the position of the sheet on the mat, about
+1 mm. **These files have not been tried in Design Space or on a machine:**
+cut a draft first. The step-by-step instructions are in the application
+(“Mode d’emploi”, “Découper avec une Cricut”).
+
+- **Cards** (`chroma-decoupe-cartes-coin-10mm.svg`): the cuts of the 2 × 2
+  sheet, front side up: the two lines between the cards and the corner of
+  each card, at the current corner size. Once imported it must measure
+  21 × 29.07 cm. Design Space places it at the top left of the cutting area,
+  6.35 mm (¼ in) inside the mat grid; the sheet goes with its top edge on
+  the top line of the grid and its left edge 6.35 mm right of the left line.
+- A Cricut does not cut within 6.35 mm of the edge of the grid and an A4
+  sheet is too long to be moved down by as much on a 12 × 12 in mat, so the
+  line between the two columns starts 6.35 mm below the top of the sheet:
+  finish it with scissors. Every other cut is complete.
+- **Filters** (`chroma-decoupe-filtres-x4.svg`): 1 to 24 rectangles of
+  46 × 32 mm, the size of the filter pockets of the reader, in rows of four.
+- Design Space only cuts closed shapes reliably, so each cutting line is a
+  closed slit 0.2 mm wide: the blade passes twice, side by side.
+- The size is written in millimetres and the coordinates in points
+  (1/72 in). If Design Space imports a file at another size, set the width
+  with the proportions locked.
+
 ## Reader (3D print)
 
 `lecteur-3d/` holds a printable reader for the card, styled as a futuristic
@@ -261,7 +289,7 @@ and filter material. Use the “Test filtres” sheet and the calibration steps 
 | `js/encoder.js` | camouflage layers and hidden-message encoding |
 | `js/solution.js` | organizer answer sheet (messages and secret digit) |
 | `js/filters.js` | filter simulation and optional on-screen contrast boost |
-| `js/exporters.js` | PNG (with pHYs), SVG, print layouts |
+| `js/exporters.js` | PNG (with pHYs), SVG, print layouts, cut files for a Cricut |
 | `js/app.js` | UI wiring, image tabs, cached two-stage preview |
 | `lecteur-3d/` | 3D-printable reader: OpenSCAD source, build script, STL files |
 

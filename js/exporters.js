@@ -1,6 +1,7 @@
 /*
  * Exports: PNG with physical-resolution metadata, SVG wrapper around the
- * flattened raster, JSON download and the dedicated print layouts.
+ * flattened raster, JSON download, the dedicated print layouts and the cut
+ * files for a cutting machine.
  *
  * Exports always start from a freshly rendered sheet canvas. The preview
  * canvas (which may carry a simulated filter) and the editing guides
@@ -161,6 +162,14 @@
   // exactly, with 0.5 mm to spare at the top and at the bottom.
   const SHEET_TOP = (297 - 2 * PAGE.height) / 2;
 
+  // Upper-left corners of the four cards of the 2 × 2 sheet, in reading
+  // order. On a back page the columns are swapped.
+  function sheetSpots(back) {
+    const columns = back ? [PAGE.width, 0] : [0, PAGE.width];
+    return [[columns[0], SHEET_TOP], [columns[1], SHEET_TOP],
+            [columns[0], SHEET_TOP + PAGE.height], [columns[1], SHEET_TOP + PAGE.height]];
+  }
+
   /*
    * Dashed cutting lines between the four cards of the 2 × 2 sheet, across
    * the whole page. They lie on the shared edges of the cards, so they are
@@ -199,9 +208,7 @@
       page.className = 'print-page print-' + (sheet ? 'a4x4' : layoutId);
       let spots;
       if (sheet) {
-        const columns = content.back ? [PAGE.width, 0] : [0, PAGE.width];
-        spots = [[columns[0], SHEET_TOP], [columns[1], SHEET_TOP],
-                 [columns[0], SHEET_TOP + PAGE.height], [columns[1], SHEET_TOP + PAGE.height]];
+        spots = sheetSpots(content.back);
       } else if (layoutId === 'a4x1') {
         spots = [[(210 - PAGE.width) / 2, (297 - PAGE.height) / 2]];
         page.insertAdjacentHTML('beforeend', cropMarksSvg(spots[0][0], spots[0][1]));
@@ -228,9 +235,108 @@
     )));
   }
 
+  /* ---- Cut files for a cutting machine -------------------------------- */
+
+  /*
+   * Cuts of the printed 2 × 2 sheet, front side up, in mm from the
+   * upper-left corner of the A4 sheet: the two lines between the cards and
+   * the corner of each card. Each shape is a closed polygon [[x, y], …].
+   *
+   * Cutting programs only cut closed shapes reliably, so a line is a slit:
+   * a closed shape as wide as Config.CUTTER.slit, which the blade follows
+   * down one side and back up the other.
+   *
+   * The machine cannot cut the first millimetres below the top of the sheet
+   * (see Config.CUTTER.matMargin): the line between the columns starts
+   * there, and its beginning is finished by hand. Every other cut is
+   * complete. On the lower row the corner cut runs on to the edge of the
+   * paper, 0.5 mm below the cards.
+   */
+  function sheetCutShapes(notch) {
+    const half = C.CUTTER.slit / 2;
+    const middle = PAGE.width;
+    const across = SHEET_TOP + PAGE.height;
+    const shapes = [
+      [[middle - half, C.CUTTER.matMargin], [middle + half, C.CUTTER.matMargin], [middle + half, 297], [middle - half, 297]],
+      [[0, across - half], [210, across - half], [210, across + half], [0, across + half]],
+    ];
+    const corner = Sheet.cutSegment(notch, false);
+    sheetSpots(false).forEach((spot, index) => {
+      // Down to the middle line on the upper row, to the edge of the paper
+      // on the lower one. The slit is widened upwards and downwards, so
+      // that it never passes the left edge of the sheet.
+      const below = index < 2 ? 0 : 297 - half - (spot[1] + PAGE.height);
+      const x1 = spot[0] + corner.x1;
+      const y1 = spot[1] + corner.y1;
+      const x2 = spot[0] + corner.x2 + below;
+      const y2 = spot[1] + corner.y2 + below;
+      shapes.push([[x1, y1 - half], [x2, y2 - half], [x2, y2 + half], [x1, y1 + half]]);
+    });
+    return shapes;
+  }
+
+  /*
+   * `count` filters for the reader, as rectangles in rows: one per message
+   * region in turn, each larger than its region by the margin that its
+   * pocket in the reader allows.
+   */
+  function filterCutShapes(count) {
+    const grow = 2 * C.READER_FILTER_MARGIN;
+    const sizes = C.REGIONS.map((region) => [region.w + grow, region.h + grow]);
+    const pitchX = Math.max.apply(null, sizes.map((size) => size[0])) + C.CUTTER.filterGap;
+    const pitchY = Math.max.apply(null, sizes.map((size) => size[1])) + C.CUTTER.filterGap;
+    const shapes = [];
+    for (let i = 0; i < count; i++) {
+      const size = sizes[i % sizes.length];
+      const x = (i % C.CUTTER.filterColumns) * pitchX;
+      const y = Math.floor(i / C.CUTTER.filterColumns) * pitchY;
+      shapes.push([[x, y], [x + size[0], y], [x + size[0], y + size[1]], [x, y + size[1]]]);
+    }
+    return shapes;
+  }
+
+  /*
+   * Cut file: one filled path made of closed shapes and nothing else, moved
+   * to its bounding box, which is what a cutting program places on the mat.
+   * Returns { svg, width, height } with the size in mm.
+   *
+   * The size is written twice: width and height in mm, and a viewBox in
+   * points (1/72 in), the unit Cricut Design Space has given to bare
+   * numbers. Both readings give the same physical size. A program that
+   * counts 96 units to the inch would import it at 75 %: the size is
+   * always to be checked after the import.
+   */
+  function buildCutSvg(shapes, description) {
+    const xs = [];
+    const ys = [];
+    shapes.forEach((shape) => shape.forEach((point) => { xs.push(point[0]); ys.push(point[1]); }));
+    const left = Math.min.apply(null, xs);
+    const top = Math.min.apply(null, ys);
+    const width = Math.max.apply(null, xs) - left;
+    const height = Math.max.apply(null, ys) - top;
+    const pt = (mm) => String(Math.round(mm * 72 / 25.4 * 1000) / 1000);
+    const mm = (value) => String(Math.round(value * 1000) / 1000);
+    const d = shapes.map((shape) => (
+      shape.map((point, index) => (index ? 'L' : 'M') + pt(point[0] - left) + ' ' + pt(point[1] - top)).join('') + 'Z'
+    )).join('');
+    const svg = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<svg xmlns="http://www.w3.org/2000/svg" width="' + mm(width) + 'mm" height="' + mm(height) + 'mm"' +
+        ' viewBox="0 0 ' + pt(width) + ' ' + pt(height) + '">',
+      '  <desc>' + escapeXml(description) + '</desc>',
+      '  <path fill="#000000" d="' + d + '"/>',
+      '</svg>',
+      '',
+    ].join('\n');
+    return { svg, width, height };
+  }
+
   Chroma.Exporters = Object.freeze({
     canvasToPngBytes,
     buildSvg,
+    sheetCutShapes,
+    filterCutShapes,
+    buildCutSvg,
     download,
     fileStem,
     PRINT_LAYOUTS,

@@ -636,6 +636,7 @@
     $('verso-decoys-out').textContent = String(project.verso.decoys);
     $('verso-curves-out').textContent = String(project.verso.curves);
     $('verso-visibility-out').textContent = Math.round(project.verso.visibility) + ' %';
+    updateCutInfo();
   }
 
   function replaceProject(next, message) {
@@ -1047,6 +1048,40 @@
     }));
   }
 
+  /* ---- Cut files for a Cricut machine ---- */
+
+  // Size of a cut file, as Design Space shows it once imported.
+  function cutSize(file) {
+    const centimetres = (mm) => String(Math.round(mm * 10 + 1e-6) / 100).replace('.', ',');
+    return centimetres(file.width) + ' × ' + centimetres(file.height) + ' cm';
+  }
+
+  function cardsCutFile() {
+    return Exporters.buildCutSvg(Exporters.sheetCutShapes(project.notch),
+      'Chroma — découpe de la planche de 4 cartes, recto vers le haut, coin de ' + formatNumber(project.notch) + ' mm');
+  }
+
+  function cutFilterCount() {
+    const range = C.CUTTER.filters;
+    const value = Math.round(Number($('cut-filters-count').value));
+    return Number.isFinite(value) ? Math.min(range.max, Math.max(range.min, value)) : range.default;
+  }
+
+  function filtersCutFile() {
+    const count = cutFilterCount();
+    return Exporters.buildCutSvg(Exporters.filterCutShapes(count), 'Chroma — découpe de ' + count + ' filtre' + (count > 1 ? 's' : '') + ' du lecteur');
+  }
+
+  function updateCutInfo() {
+    $('cut-notch').textContent = formatNumber(project.notch) + ' mm';
+    $('cut-cards-size').textContent = cutSize(cardsCutFile());
+    $('cut-filters-size').textContent = cutSize(filtersCutFile());
+  }
+
+  function exportCut(file, name) {
+    Exporters.download(new Blob([file.svg], { type: 'image/svg+xml' }), name);
+  }
+
   function exportJson() {
     Exporters.download(
       new Blob([Project.serialize(project)], { type: 'application/json' }),
@@ -1294,6 +1329,25 @@
     $('btn-png').addEventListener('click', exportPng);
     $('btn-svg').addEventListener('click', exportSvg);
     $('btn-print').addEventListener('click', printDocument);
+    $('btn-cut-cards').addEventListener('click', () => {
+      exportCut(cardsCutFile(), 'chroma-decoupe-cartes-coin-' + String(project.notch).replace('.', '-') + 'mm.svg');
+    });
+    $('btn-cut-filters').addEventListener('click', () => {
+      exportCut(filtersCutFile(), 'chroma-decoupe-filtres-x' + cutFilterCount() + '.svg');
+    });
+    const cutCount = $('cut-filters-count');
+    cutCount.min = C.CUTTER.filters.min;
+    cutCount.max = C.CUTTER.filters.max;
+    cutCount.value = C.CUTTER.filters.default;
+    cutCount.addEventListener('input', updateCutInfo);
+    cutCount.addEventListener('change', () => {
+      cutCount.value = cutFilterCount();
+      updateCutInfo();
+    });
+    const margin = 2 * C.READER_FILTER_MARGIN;
+    $('cut-filter-size').textContent = Array.from(new Set(C.REGIONS.map((region) => (
+      formatNumber(region.w + margin) + ' × ' + formatNumber(region.h + margin) + ' mm'
+    )))).join(' ou ');
     $('btn-export-json').addEventListener('click', exportJson);
     $('btn-new').addEventListener('click', newProject);
     $('btn-import').addEventListener('click', () => $('file-import').click());

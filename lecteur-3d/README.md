@@ -93,6 +93,9 @@ side), 8 mm high. The size is engraved inside it.
 - All four windows have the same size by default. If you change the size of a
   region, build a template for it with `-D 'template_region=N'`.
 
+With a Cricut cutting machine, the application gives a cut file for the same
+46 × 32 mm rectangles instead (“Découpe à la Cricut”, see the main README).
+
 ## Holding the filters without glue
 
 Each window has a pocket on the card side of the plate, 0.6 mm high, with four

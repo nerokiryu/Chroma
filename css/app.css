@@ -338,6 +338,7 @@ input[type="color"] {
 .field-row .field.grow { flex: 3 1 220px; }
 .field-row.align-end { align-items: flex-end; }
 .field-row + .field-row { margin-top: 14px; }
+.cutter .hint + .field-row { margin-top: 14px; }
 
 .hint {
   margin-top: 8px;
@@ -801,6 +802,7 @@ input[type="color"] {
 
 .help .panel { display: grid; gap: 10px; align-content: start; }
 .help .panel > h2 { margin-bottom: 0; font-size: 17px; }
+.help .panel > h3 { font-size: 14.5px; }
 .help ol, .help ul { padding-left: 20px; display: grid; gap: 7px; }
 .help li ul { margin-top: 6px; }
 
