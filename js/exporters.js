@@ -135,7 +135,6 @@
 
   const PRINT_LAYOUTS = Object.freeze({
     'a4x4': Object.freeze({ page: '210mm 297mm', label: 'Feuille A4 — 4 images joueurs (2 × 2)' }),
-    'a4x4rv': Object.freeze({ page: '210mm 297mm', label: 'Feuille A4 recto verso — 4 images joueurs et leurs versos (2 pages)' }),
     'a4x1': Object.freeze({ page: '210mm 297mm', label: 'Feuille A4 — 1 exemplaire avec repères de coupe' }),
     'a6': Object.freeze({ page: '105mm 148mm', label: 'Page A6 — 1 exemplaire pleine page' }),
   });
@@ -191,14 +190,14 @@
    * Fill the print container and set the matching @page size.
    * `pages` holds one entry per physical page: { urls, back }, where `urls`
    * point to the flattened sheet PNGs, one per spot of the layout (four for
-   * the 2 × 2 sheets, in reading order). A `back` page is laid out mirrored,
-   * so that each back falls behind its front when the sheet is turned over
-   * on its long edge.
+   * the 2 × 2 sheet, in reading order). A `back` page is laid out so that
+   * each back falls behind its front when the sheet is turned over on its
+   * long edge: mirrored on the 2 × 2 sheet, at the same place otherwise.
    * Resolves once every image is decoded and ready to print.
    */
   function preparePrint(root, pageStyle, layoutId, pages) {
     const layout = PRINT_LAYOUTS[layoutId];
-    const sheet = layoutId === 'a4x4' || layoutId === 'a4x4rv';
+    const sheet = layoutId === 'a4x4';
     pageStyle.textContent = '@page { size: ' + layout.page + '; margin: 0; }';
     root.textContent = '';
 
@@ -210,8 +209,11 @@
       if (sheet) {
         spots = sheetSpots(content.back);
       } else if (layoutId === 'a4x1') {
+        // Centred: the back falls behind the front when the sheet is turned
+        // over. Printed with its front, a back has no marks: the card is cut
+        // from the front.
         spots = [[(210 - PAGE.width) / 2, (297 - PAGE.height) / 2]];
-        page.insertAdjacentHTML('beforeend', cropMarksSvg(spots[0][0], spots[0][1]));
+        if (!content.back || pages.length === 1) page.insertAdjacentHTML('beforeend', cropMarksSvg(spots[0][0], spots[0][1]));
       } else {
         spots = [[0, 0]];
       }

@@ -24,15 +24,17 @@ The folder can be deployed as-is on any static host.
 The tab bar above the editor lists the images of the project (one to four).
 
 - Each image has its own title, reference, four messages (text, filter,
-  position, encoding colour), camouflage seed and secret digit. The “Corrigé
+  position, encoding colour), camouflage seed, secret digit, colour and
+  reference of the back. The “Corrigé
   MJ”, the “Test filtres” sheet, the “Verso” and the PNG/SVG exports are those
   of the selected tab.
 - The filter colours, the per-filter sliders, the camouflage density, the
   contrast and the corner cut describe the physical material and are shared by
   all the images: tuning a filter once applies to every card.
 - “Ajouter une image” creates a tab modelled on the selected image: same
-  title, filters, positions and encoding colours, the next reference number
-  (`IND-001` → `IND-002`), a new camouflage pattern and empty messages.
+  title, filters, positions, encoding colours and colour of the back, the
+  next reference numbers (`IND-001` → `IND-002`, and `A-01` → `A-02` on the
+  back), a new camouflage pattern and empty messages.
   “Supprimer cette image” removes the selected tab after confirmation.
 - The JSON project holds all the images and the shared settings; “Nouveau
   projet” goes back to a single example image.
@@ -43,7 +45,7 @@ Each image can carry a secret digit (1–9) on its back. With the card in the
 reader, only that digit shows through the opening in the back of the reader
 (its thumb slot, 24 × 42 mm).
 
-- Type the digit in “Chiffre secret au verso” and open the “Verso” preview.
+- Type the digit in “Verso de la carte” and open the “Verso” preview.
   “Afficher la fenêtre du lecteur” darkens everything the reader hides; that
   guide is never exported or printed.
 - The back is covered with long curves, all drawn with the same 0.3 mm pen.
@@ -76,7 +78,20 @@ reader, only that digit shows through the opening in the back of the reader
   up to 0.75 mm, where it forms a digit or a curl: a fallback if the digit
   cannot be read on your prints, at the price of being easier to spot.
 - The drawing follows the seed of the image.
-- The “Corrigé MJ” recalls the digit.
+- **Colour of the back** (“Couleur des courbes”, per card): the whole back,
+  curves and reference, is drawn with one ink: black (the default), red,
+  green, blue or violet. These are fixed inks, dark enough for a 0.3 mm line
+  (contrast of at least 5:1 on white), named after the filters; they are not
+  the measured colours of the filters. The back is read without a filter. A
+  printer renders a fine coloured line less sharply than a black one: check
+  on a print.
+- **Reference of the back** (“Référence du verso”, per card): a letter, a
+  hyphen and two digits, such as `A-01` or `B-06`. Typing is shaped that way
+  (`b06` gives `B-06`); an unfinished reference is not kept. It is printed
+  at the bottom left of the back, in the colour of the curves. Without one,
+  the back shows the reference of the front, as before.
+- The “Corrigé MJ” recalls the digit and, in its footer, the reference and
+  the colour of the back.
 - Older projects: a two-digit number keeps its first digit and a 0 is
   removed; the application says so when it opens the file.
 
@@ -90,24 +105,29 @@ is `READER_HOLE` in `js/config.js` and must match `thumb_w`, `thumb_y0` and
 
 ## Printing (A4 paper)
 
-“Imprimer / PDF” offers four dedicated layouts:
+“Imprimer / PDF” prints the front and the back of the cards: “Recto verso”
+is ticked by default and adds a second page with the backs. It offers three
+layouts:
 
 | Layout | Page | Content |
 |---|---|---|
-| Feuille A4 — 4 images joueurs (default) | 210 × 297 mm | the player images of the tabs, 2 × 2, no wasted paper |
-| Feuille A4 recto verso — 4 images joueurs et leurs versos | 210 × 297 mm, 2 pages | page 1 as above, page 2 the backs of the same cards, mirrored |
-| Feuille A4 — 1 exemplaire | 210 × 297 mm | one centred copy of the selected image, with crop marks |
-| Page A6 | 105 × 148 mm | one full-page copy of the selected image |
+| Feuille A4 — 4 images joueurs (default) | 210 × 297 mm | the player images of the tabs, 2 × 2, no wasted paper; page 2: their backs, mirrored |
+| Feuille A4 — 1 exemplaire | 210 × 297 mm | one centred copy of the selected image, with crop marks; page 2: its back, at the same place |
+| Page A6 | 105 × 148 mm | one full-page copy of the selected image; page 2: its back |
+
+Untick “Recto verso” to print one side only: that of the selected tab
+(“Image codée” or “Verso”). The organizer sheet and the calibration sheet
+have no back and always print one page.
 
 The 2 × 2 sheet takes the images in tab order (upper left, upper right, lower
 left, lower right) and repeats them until the sheet is full: four images give
 one card each, two images two cards each, three images a second copy of the
 first one, and a single image four copies.
 
-For the two-sided layout, turn on duplex printing with **flip on long edge**:
+For two-sided printing, turn on duplex printing with **flip on long edge**:
 each back then falls behind its own front. Without automatic duplex, print
-page 1, put the sheet back turned over on its long edge and print page 2 (from
-the “Verso” tab, the plain 2 × 2 layout prints that page alone).
+page 1, put the sheet back turned over on its long edge and print page 2 (or,
+with “Recto verso” unticked, print each side from its own tab).
 
 Always print at **100 %** (“Taille réelle”), margins “Aucune”. Cut the 4-up
 sheet along the two dashed lines printed between the cards (the middle of the
@@ -282,7 +302,7 @@ and filter material. Use the “Test filtres” sheet and the calibration steps 
 | `js/config.js` | page geometry, regions, default filter colours, density levels, demo content |
 | `js/filter-model.js` | encoding and simulation parameters derived from a filter colour |
 | `js/random.js` | seeded PRNG and value noise |
-| `js/project.js` | project model (version 20: shared `filterColors`, `intensity`, `camouflage`, density, contrast, corner cut and `verso`, plus `images`, each with its `secret`), validation, migration, JSON, localStorage |
+| `js/project.js` | project model (version 21: shared `filterColors`, `intensity`, `camouflage`, density, contrast, corner cut and `verso`, plus `images`, each with its `secret`, `versoColor` and `versoReference`), validation, migration, JSON, localStorage |
 | `js/layout.js` | text wrapping and font fitting inside a region |
 | `js/sheet.js` | A6 outline, 45° corner cut, cutting guide (also mirrored, for the back) |
 | `js/verso.js` | back of the card: secret digit and fake digits made of long curves that cross and bend, rolling and random curves |

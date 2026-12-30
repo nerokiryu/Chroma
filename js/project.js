@@ -17,6 +17,8 @@
 
   const HEX_COLOR = /^#[0-9a-f]{6}$/i;
   const SECRET = /^[1-9]?$/;
+  // Reference of the back: a letter, a hyphen and two digits, or nothing.
+  const VERSO_REFERENCE = /^([A-Z]-[0-9]{2})?$/;
 
   function defaultFilterColors() {
     const colors = {};
@@ -48,6 +50,8 @@
         reference: C.DEMO.reference,
         seed: seed || randomSeed(),
         secret: '',
+        versoColor: C.DEFAULT_VERSO_COLOR,
+        versoReference: '',
         messages: C.DEMO.messages.map((demo) => ({
           text: demo.text,
           filter: demo.filter,
@@ -72,6 +76,8 @@
       reference: image.reference,
       seed: image.seed,
       secret: image.secret,
+      versoColor: image.versoColor,
+      versoReference: image.versoReference,
       verso: project.verso,
       density: project.density,
       contrast: project.contrast,
@@ -100,9 +106,38 @@
   }
 
   /*
+   * What is typed as a reference of the back, as far as it goes towards
+   * "A-01": a letter, then up to two digits. Anything else is dropped. With
+   * `finished` (the field is left), a single digit is completed: "A-1"
+   * becomes "A-01". The result is a valid reference once it has two digits.
+   */
+  function typedVersoReference(text, finished) {
+    const letter = /[A-Za-z]/.exec(text);
+    if (!letter) return '';
+    let digits = text.slice(letter.index + 1).replace(/[^0-9]/g, '').slice(0, 2);
+    if (finished && digits.length === 1) digits = '0' + digits;
+    return letter[0].toUpperCase() + (digits ? '-' + digits : '');
+  }
+
+  function isVersoReference(text) {
+    return typeof text === 'string' && VERSO_REFERENCE.test(text);
+  }
+
+  // "A-01" → "A-02": the next reference of the back no image of the project uses.
+  function nextVersoReference(project, reference) {
+    if (!reference) return '';
+    const used = project.images.map((image) => image.versoReference);
+    for (let number = Number(reference.slice(2)) + 1; number <= 99; number++) {
+      const next = reference.slice(0, 2) + String(number).padStart(2, '0');
+      if (used.indexOf(next) === -1) return next;
+    }
+    return reference;
+  }
+
+  /*
    * A new image for the project, modelled on `source`: same title, filters,
-   * positions and encoding colours, the next reference, its own camouflage
-   * pattern, no text and no secret number yet.
+   * positions, encoding colours and colour of the back, the next references,
+   * its own camouflage pattern, no text and no secret number yet.
    */
   function createImage(project, source) {
     const seeds = project.images.map((image) => image.seed);
@@ -113,6 +148,8 @@
       reference: nextReference(project, source.reference),
       seed,
       secret: '',
+      versoColor: source.versoColor,
+      versoReference: nextVersoReference(project, source.versoReference),
       messages: source.messages.map((message) => ({
         text: '',
         filter: message.filter,
@@ -386,6 +423,18 @@
       }
       data.version = 20;
     }
+    if (data.version === 20) {
+      // The back can be drawn in a colour and carry its own reference:
+      // black and none, as before.
+      if (Array.isArray(data.images)) {
+        data.images.forEach((image) => {
+          if (!isPlainObject(image)) return;
+          if (image.versoColor === undefined) image.versoColor = C.DEFAULT_VERSO_COLOR;
+          if (image.versoReference === undefined) image.versoReference = '';
+        });
+      }
+      data.version = 21;
+    }
     return data;
   }
 
@@ -416,6 +465,12 @@
     checkNumber(image.seed, C.LIMITS.seed, prefix + 'Graine', errors, true);
     if (typeof image.secret !== 'string' || !SECRET.test(image.secret)) {
       errors.push(prefix + 'Chiffre secret : un seul chiffre, de 1 à 9, ou rien.');
+    }
+    if (typeof image.versoColor !== 'string' || !C.VERSO_COLOR_BY_ID[image.versoColor]) {
+      errors.push(prefix + 'Couleur du verso inconnue.');
+    }
+    if (!isVersoReference(image.versoReference)) {
+      errors.push(prefix + 'Référence du verso : une lettre, un tiret et deux chiffres (par exemple A-01), ou rien.');
     }
     if (!Array.isArray(image.messages) || image.messages.length !== C.REGIONS.length) {
       errors.push(prefix + 'L’image doit contenir exactement ' + C.REGIONS.length + ' messages.');
@@ -542,6 +597,8 @@
         reference: image.reference,
         seed: image.seed,
         secret: image.secret,
+        versoColor: image.versoColor,
+        versoReference: image.versoReference,
         messages: image.messages.map((message) => ({
           text: message.text,
           filter: message.filter,
@@ -644,6 +701,8 @@
   Chroma.Project = Object.freeze({
     createDefault,
     createImage,
+    typedVersoReference,
+    isVersoReference,
     flatten,
     clone,
     validate,

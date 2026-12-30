@@ -338,7 +338,7 @@ input[type="color"] {
 .field-row .field.grow { flex: 3 1 220px; }
 .field-row.align-end { align-items: flex-end; }
 .field-row + .field-row { margin-top: 14px; }
-.cutter .hint + .field-row { margin-top: 14px; }
+.hint + .field-row { margin-top: 14px; }
 
 .hint {
   margin-top: 8px;
@@ -676,6 +676,7 @@ input[type="color"] {
 }
 
 .check:has(input:disabled) { opacity: 0.5; cursor: default; }
+.print-duplex { margin-top: 10px; }
 
 .stage {
   display: grid;

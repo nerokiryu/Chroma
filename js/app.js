@@ -48,14 +48,16 @@
   // Modes drawn in plain ink: no filter simulation, and quick to render.
   const isPlain = (mode) => mode === 'solution' || mode === 'verso';
   // Print layouts that put four cards on one A4 sheet.
-  const isSheet = (layout) => layout === 'a4x4' || layout === 'a4x4rv';
+  const isSheet = (layout) => layout === 'a4x4';
+  // What the players get: the coded image and its back. Only they have two sides.
+  const isPlayers = (mode) => mode === 'encoded' || mode === 'verso';
 
   const $ = (id) => document.getElementById(id);
 
   let project = null;
   let storageOk = true;
   // `image` is the index of the image (tab) being edited and previewed.
-  const ui = { mode: 'encoded', filter: 'none', guides: false, enhance: false, printLayout: 'a4x4', image: 0 };
+  const ui = { mode: 'encoded', filter: 'none', guides: false, enhance: false, printLayout: 'a4x4', printDuplex: true, image: 0 };
 
   // Rendered sheets, one slot per image and mode: { key, pixels }, where the
   // key is the content the sheet was rendered from. Beyond SHEET_SLOTS the
@@ -381,8 +383,13 @@
 
   function effectivePrintLayout() {
     // The 4-up sheets are for what the players get: images and their backs.
-    if (isSheet(ui.printLayout) && ui.mode !== 'encoded' && ui.mode !== 'verso') return 'a4x1';
+    if (isSheet(ui.printLayout) && !isPlayers(ui.mode)) return 'a4x1';
     return ui.printLayout;
+  }
+
+  // Front and back together: two pages.
+  function printsBothSides() {
+    return ui.printDuplex && isPlayers(ui.mode);
   }
 
   function updateModeUi() {
@@ -432,11 +439,14 @@
 
     const select = $('print-layout');
     const layout = effectivePrintLayout();
-    const players = ui.mode === 'encoded' || ui.mode === 'verso';
+    const players = isPlayers(ui.mode);
     Array.from(select.options).forEach((option) => {
       option.disabled = isSheet(option.value) && !players;
     });
     select.value = layout;
+    const both = printsBothSides();
+    $('print-duplex').disabled = !players;
+    $('print-duplex').checked = both;
     // The 2 × 2 sheet takes one image per tab and repeats them until it is full.
     const sheetContent = [
       '4 exemplaires de l’image codée',
@@ -445,16 +455,21 @@
       'les 4 images codées du projet, une par onglet,',
     ][count - 1];
     const one = '1 exemplaire « ' + mode.label + ' »' + (count > 1 ? ' de l’image ' + (ui.image + 1) : '');
-    const summary = {
+    const card = 'l’image codée' + (count > 1 ? ' de l’image ' + (ui.image + 1) : '') + ' puis son verso';
+    const turn = ' Dans la boîte d’impression, choisissez « Recto verso » avec retournement sur le bord long, à 100 %.';
+    const summary = both ? {
+      a4x4: 'Impression recto verso, 2 pages : ' + sheetContent + ' puis leurs versos, disposés en miroir.' + turn + ' À couper le long des deux lignes pointillées du recto.',
+      a4x1: 'Impression recto verso, 2 pages : ' + card + ', centrés sur une feuille A4, avec repères de coupe au recto.' + turn,
+      a6: 'Impression recto verso, 2 pages A6 (105 × 148 mm) : ' + card + '.' + turn,
+    }[layout] : {
       a4x4: ui.mode === 'verso'
         ? 'Impression : les versos des mêmes images, disposés en miroir pour venir au dos de la planche des images codées. Remettez la feuille dans l’imprimante en la retournant sur son bord long, à 100 %.'
         : 'Impression : ' + sheetContent + ' sur une feuille A4, à 100 %. À couper le long des deux lignes pointillées.',
-      a4x4rv: 'Impression recto verso, 2 pages : ' + sheetContent + ' puis leurs versos, disposés en miroir. Dans la boîte d’impression, choisissez « Recto verso » avec retournement sur le bord long, à 100 %. À couper le long des deux lignes pointillées du recto.',
       a4x1: 'Impression : ' + one + ' centré sur une feuille A4, à 100 %, avec repères de coupe.',
       a6: 'Impression : ' + one + ' sur une page A6 (105 × 148 mm), à 100 %.',
     }[layout];
     $('print-summary').textContent = summary +
-      (players ? '' : ' Les planches de 4 sont réservées aux images codées et à leurs versos.');
+      (players ? '' : ' Les planches de 4 et le recto verso sont réservés aux images codées et à leurs versos.');
   }
 
   function setMode(mode) {
@@ -509,6 +524,9 @@
     $('notch').value = project.notch;
     $('seed').value = image.seed;
     $('secret').value = image.secret;
+    $('verso-color').value = image.versoColor;
+    $('verso-reference').value = image.versoReference;
+    updateVersoReferenceNote();
     $('verso-decoys').value = project.verso.decoys;
     $('verso-curves').value = project.verso.curves;
     $('verso-visibility').value = project.verso.visibility;
@@ -630,6 +648,18 @@
     if (ui.filter === filterId) drawDisplay();
   }
 
+  // Says so when the reference typed for the back is not whole yet: it is
+  // then not printed.
+  function updateVersoReferenceNote() {
+    const typed = $('verso-reference').value;
+    const note = $('verso-reference-note');
+    const partial = typed !== '' && !Project.isVersoReference(typed);
+    note.hidden = !partial;
+    note.textContent = partial
+      ? 'Référence du verso incomplète : une lettre puis deux chiffres, par exemple A-01. Elle n’est pas imprimée tant qu’elle est incomplète.'
+      : '';
+  }
+
   function updateOutputs() {
     $('contrast-out').textContent = Math.round(project.contrast) + ' %';
     $('notch-out').textContent = formatNumber(project.notch) + ' mm';
@@ -715,7 +745,7 @@
     project.images.push(Project.createImage(project, currentImage()));
     scheduleSave();
     showImage(project.images.length - 1);
-    toast('Image ' + project.images.length + ' ajoutée. Elle reprend le titre, les filtres, les emplacements et les couleurs d’encodage de l’image ' +
+    toast('Image ' + project.images.length + ' ajoutée. Elle reprend le titre, les filtres, les emplacements, les couleurs d’encodage et la couleur du verso de l’image ' +
       model + ' ; saisissez ses messages.');
   }
 
@@ -890,6 +920,9 @@
     Object.keys(Exporters.PRINT_LAYOUTS).forEach((id) => {
       select.add(new Option(Exporters.PRINT_LAYOUTS[id].label, id));
     });
+
+    const versoColor = $('verso-color');
+    C.VERSO_COLORS.forEach((ink) => { versoColor.add(new Option(ink.label, ink.id)); });
   }
 
   // One row per physical filter: colour picker, hex field and advice.
@@ -1108,7 +1141,7 @@
     return {
       layout,
       images: isSheet(layout) ? [0, 1, 2, 3].map((spot) => spot % project.images.length) : [ui.image],
-      modes: layout === 'a4x4rv' ? ['encoded', 'verso'] : [ui.mode],
+      modes: printsBothSides() ? ['encoded', 'verso'] : [ui.mode],
     };
   }
 
@@ -1252,6 +1285,25 @@
       updateModeUi();
       projectChanged(120);
     });
+    $('verso-color').addEventListener('change', (event) => {
+      if (!C.VERSO_COLOR_BY_ID[event.target.value]) return;
+      currentImage().versoColor = event.target.value;
+      projectChanged(90);
+    });
+    // Reference of the back: shaped as it is typed ("b06" gives "B-06") and
+    // kept in the project only once it is whole.
+    const versoReference = $('verso-reference');
+    const readVersoReference = (finished) => {
+      const typed = Project.typedVersoReference(versoReference.value, finished);
+      if (versoReference.value !== typed) versoReference.value = typed;
+      updateVersoReferenceNote();
+      const value = Project.isVersoReference(typed) ? typed : '';
+      if (currentImage().versoReference === value) return;
+      currentImage().versoReference = value;
+      projectChanged(220);
+    };
+    versoReference.addEventListener('input', () => readVersoReference(false));
+    versoReference.addEventListener('change', () => readVersoReference(true));
     ['decoys', 'curves', 'visibility'].forEach((key) => {
       $('verso-' + key).addEventListener('input', (event) => {
         project.verso[key] = Number(event.target.value);
@@ -1324,6 +1376,10 @@
 
     $('print-layout').addEventListener('change', (event) => {
       ui.printLayout = event.target.value;
+      updateModeUi();
+    });
+    $('print-duplex').addEventListener('change', (event) => {
+      ui.printDuplex = event.target.checked;
       updateModeUi();
     });
     $('btn-png').addEventListener('click', exportPng);

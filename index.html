@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chroma — Atelier d’indices</title>
   <meta name="description" content="Créez des indices cachés imprimables pour « Couleurs &amp; Caste » : quatre messages secrets dans une seule image A6, révélés par des filtres colorés.">
-  <link rel="stylesheet" href="css/app.css?v=26">
+  <link rel="stylesheet" href="css/app.css?v=28">
   <style id="print-page-style">@page { size: 210mm 297mm; margin: 0; }</style>
 </head>
 <body>
@@ -95,12 +95,24 @@
             </section>
 
             <section class="panel" aria-labelledby="panel-secret">
-              <h2 id="panel-secret">Chiffre secret au verso <span class="scope" data-scope="image" hidden></span></h2>
+              <h2 id="panel-secret">Verso de la carte <span class="scope" data-scope="image" hidden></span></h2>
               <div class="field">
                 <label for="secret">Chiffre secret (de 1 à 9)</label>
                 <input type="text" id="secret" class="secret-input" maxlength="1" inputmode="numeric" pattern="[1-9]?" autocomplete="off">
               </div>
               <p class="hint">Il n’est pas tracé à part : au dos de la carte, exactement derrière la fenêtre du dos du lecteur, ce sont les courbes qui couvrent la page qui le forment en se croisant. De faux chiffres sont formés de la même façon ailleurs : voyez l’onglet « Verso ». Laissez le champ vide pour une carte sans chiffre secret.</p>
+              <div class="field-row">
+                <div class="field">
+                  <label for="verso-color">Couleur des courbes</label>
+                  <select id="verso-color"></select>
+                </div>
+                <div class="field">
+                  <label for="verso-reference">Référence du verso</label>
+                  <input type="text" id="verso-reference" maxlength="8" placeholder="A-01" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="verso-reference-note">
+                </div>
+              </div>
+              <p class="hint" id="verso-reference-note" role="status"></p>
+              <p class="hint">Tout le verso de cette carte est tracé d’une seule encre : noir, ou une couleur du nom d’un des filtres. La référence du verso, une lettre et deux chiffres (A-01, B-06…), est imprimée en bas à gauche du verso ; sans elle, c’est la référence du recto qui y figure.</p>
             </section>
 
             <section class="panel" aria-labelledby="panel-filters">
@@ -181,6 +193,7 @@
                 <label for="print-layout">Mise en page d’impression</label>
                 <select id="print-layout"></select>
               </div>
+              <label class="check print-duplex"><input type="checkbox" id="print-duplex"> Recto verso : imprimer aussi le verso de la carte (2 pages)</label>
               <p class="hint" id="print-summary"></p>
               <button type="button" class="btn btn-primary btn-wide" id="btn-print">Imprimer / PDF</button>
               <p class="hint">Dans la boîte d’impression : échelle <strong>100 %</strong> (« Taille réelle »), marges « Aucune », sans en-têtes ni pieds de page.</p>
@@ -299,14 +312,16 @@
             <h2>Chiffre secret au verso</h2>
             <p>Chaque image peut porter au dos un chiffre secret, de 1 à 9. Glissée dans le lecteur, la carte ne montre que lui par la fenêtre du dos du lecteur (la fente du pouce).</p>
             <ul>
-              <li>Saisissez le chiffre dans « Chiffre secret au verso », puis ouvrez l’onglet « Verso ». Cochez « Afficher la fenêtre du lecteur » pour voir ce que le lecteur laisse apparaître ; ce repère n’est jamais imprimé.</li>
+              <li>Saisissez le chiffre dans « Verso de la carte », puis ouvrez l’onglet « Verso ». Cochez « Afficher la fenêtre du lecteur » pour voir ce que le lecteur laisse apparaître ; ce repère n’est jamais imprimé.</li>
               <li>Le chiffre n’est pas composé avec une police et n’est pas tracé à part : il est formé par une à trois longues courbes, du même trait que toutes les autres, qui traversent la page et se croisent ou se replient derrière la fenêtre. Les angles d’un 4 sont trois croisements, ceux d’un 1 ou d’un 7 un repli net d’une seule courbe, un 8 deux courbes en S qui se croisent trois fois. Il est tracé en grand (21 à 32 mm de haut), à une taille et sous une inclinaison qui changent d’une carte à l’autre.</li>
               <li>Pour le lire, cherchez dans la fenêtre les angles vifs et les boucles : les autres courbes n’en font pas. Aucune d’elles ne longe un trait droit du chiffre, et cinq au plus le traversent.</li>
               <li>De faux chiffres, formés de la même façon, occupent le reste de la page. Près de la moitié des autres courbes roulent en chemin : boucles, crochets et lacets. Ni les faux chiffres ni ces boucles ne peuvent apparaître dans la fenêtre du lecteur.</li>
               <li>Il n’y a pas de 0 : deux courbes qui se croisent deux fois en dessinent un par hasard, un peu partout.</li>
+              <li>« Couleur des courbes » choisit, pour chaque carte, l’encre de tout son verso : noir, rouge, vert, bleu ou violet. Ce sont des encres fixes, assez foncées pour qu’un trait fin reste lisible, et non la couleur mesurée de vos filtres. Le verso se lit sans filtre ; une imprimante rend un trait fin de couleur un peu moins net qu’un trait noir : vérifiez sur une impression.</li>
+              <li>« Référence du verso » : une lettre, un tiret et deux chiffres, par exemple A-01 ou B-06. Elle est imprimée en bas à gauche du verso, de la couleur des courbes. Si vous la laissez vide, c’est la référence du recto qui y figure, comme auparavant. Une nouvelle image reprend la couleur et prend la référence suivante (A-02 après A-01).</li>
               <li>Le verso suit la graine de l’image : « Nouveau camouflage » en change aussi le tracé. Le nombre de faux chiffres et de courbes, ainsi que la visibilité des chiffres, se règlent dans « Camouflage et contraste », pour toutes les images. Vérifiez sur une carte imprimée que le chiffre se lit dans le lecteur ; sinon, réduisez le nombre de courbes ou montez un peu la visibilité.</li>
               <li><strong>Limite à connaître :</strong> une fenêtre ne décode rien, elle cadre seulement une partie de la page. Sans lecteur, on voit plusieurs chiffres parmi les boucles sans savoir lequel compte ; un joueur qui sait où se trouve la fenêtre peut retrouver le bon. Ne confiez pas à ce chiffre un secret plus important qu’un code de jeu.</li>
-              <li>Le « Corrigé MJ » rappelle le chiffre secret de l’image.</li>
+              <li>Le « Corrigé MJ » rappelle le chiffre secret de l’image et, en bas, la référence et la couleur de son verso.</li>
             </ul>
           </article>
 
@@ -315,7 +330,8 @@
             <ul>
               <li>Utilisez « Imprimer / PDF ». Sur papier A4, la mise en page « 4 images joueurs » place quatre cartes A6 sur une feuille, sans perte de papier : une carte par onglet, dans l’ordre des onglets (en haut à gauche, en haut à droite, en bas à gauche, en bas à droite). Avec moins de quatre images, elles sont répétées pour remplir la feuille ; avec une seule, vous obtenez quatre exemplaires.</li>
               <li>Le « Corrigé MJ », « Test filtres », le « Verso » et les exports PNG et SVG portent sur l’image de l’onglet affiché.</li>
-              <li>Pour imprimer les versos au dos des cartes, choisissez « Feuille A4 recto verso » : la page 1 porte les images codées, la page 2 leurs versos, disposés en miroir. Dans la boîte d’impression, activez le recto verso avec <strong>retournement sur le bord long</strong>. Sans recto verso automatique, imprimez la page 1, remettez la feuille en la retournant sur son bord long, puis imprimez la page 2 ; ou collez les deux feuilles dos à dos.</li>
+              <li>« Imprimer / PDF » imprime le recto et le verso des cartes : la case « Recto verso » est cochée d’origine, quelle que soit la mise en page. La page 1 porte les images codées, la page 2 leurs versos, placés pour tomber derrière leur recto (en miroir sur la planche de quatre). Dans la boîte d’impression, activez le recto verso avec <strong>retournement sur le bord long</strong>. Sans recto verso automatique, imprimez la page 1, remettez la feuille en la retournant sur son bord long, puis imprimez la page 2 ; ou collez les deux feuilles dos à dos.</li>
+              <li>Décochez « Recto verso » pour n’imprimer qu’une face : celle de l’onglet affiché (« Image codée » ou « Verso »). Le « Corrigé MJ » et « Test filtres » n’ont pas de verso.</li>
               <li>Les deux faces d’une feuille ne tombent jamais exactement l’une derrière l’autre : le chiffre secret garde 2,5 mm de marge dans la fenêtre du lecteur, et les faux chiffres en restent à plus de 3 mm. Vérifiez sur un essai, carte en place dans le lecteur.</li>
               <li>Imprimez toujours à <strong>100 %</strong> (« Taille réelle »), sans « Ajuster à la page », avec les marges réglées sur « Aucune ».</li>
               <li>Pour la feuille de quatre : coupez le long des deux lignes pointillées imprimées entre les cartes, au milieu de la feuille dans chaque sens (à 105 mm du bord gauche et à 148,5 mm du haut). Ces lignes ne sont imprimées que sur cette planche. La plupart des imprimantes laissent une fine marge blanche au bord de la feuille ; les messages en sont éloignés d’au moins 7 mm.</li>
@@ -419,17 +435,17 @@
     </article>
   </template>
 
-  <script src="js/config.js?v=26"></script>
-  <script src="js/filter-model.js?v=26"></script>
-  <script src="js/random.js?v=26"></script>
-  <script src="js/project.js?v=26"></script>
-  <script src="js/layout.js?v=26"></script>
-  <script src="js/sheet.js?v=26"></script>
-  <script src="js/verso.js?v=26"></script>
-  <script src="js/encoder.js?v=26"></script>
-  <script src="js/solution.js?v=26"></script>
-  <script src="js/filters.js?v=26"></script>
-  <script src="js/exporters.js?v=26"></script>
-  <script src="js/app.js?v=26"></script>
+  <script src="js/config.js?v=28"></script>
+  <script src="js/filter-model.js?v=28"></script>
+  <script src="js/random.js?v=28"></script>
+  <script src="js/project.js?v=28"></script>
+  <script src="js/layout.js?v=28"></script>
+  <script src="js/sheet.js?v=28"></script>
+  <script src="js/verso.js?v=28"></script>
+  <script src="js/encoder.js?v=28"></script>
+  <script src="js/solution.js?v=28"></script>
+  <script src="js/filters.js?v=28"></script>
+  <script src="js/exporters.js?v=28"></script>
+  <script src="js/app.js?v=28"></script>
 </body>
 </html>

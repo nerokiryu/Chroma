@@ -174,6 +174,21 @@
 
   const FILTER_BY_ID = byId(FILTERS);
 
+  /*
+   * Colour of the curves and of the reference on the back of a card: black,
+   * or an ink named after one of the filters of the front. These are fixed
+   * inks, dark enough for a 0.3 mm line to stay readable on white paper,
+   * not the measured colours of the filters (a real filter can be pale or
+   * greyish).
+   */
+  const VERSO_COLORS = Object.freeze([
+    Object.freeze({ id: 'noir', label: 'Noir', color: '#15171f' }),
+    Object.freeze({ id: 'rouge', label: 'Rouge', color: '#c8102e' }),
+    Object.freeze({ id: 'vert', label: 'Vert', color: '#0b7a3b' }),
+    Object.freeze({ id: 'bleu', label: 'Bleu', color: '#1747c4' }),
+    Object.freeze({ id: 'violet', label: 'Violet', color: '#6a1fb5' }),
+  ]);
+
   // Default message intensity per filter (%). Raised for vert: its message
   // cannot be luminance-balanced, so it is the one that suffers most from
   // the low default contrast.
@@ -191,7 +206,7 @@
 
   Chroma.Config = Object.freeze({
     APP_ID: 'chroma-atelier-indices',
-    PROJECT_VERSION: 20,
+    PROJECT_VERSION: 21,
     STORAGE_KEY: 'chroma.atelier.projet',
     PAGE,
     NOTCH,
@@ -204,6 +219,9 @@
     DEFAULT_INTENSITY,
     DEFAULT_CAMOUFLAGE,
     FILTER_BY_ID,
+    VERSO_COLORS,
+    VERSO_COLOR_BY_ID: byId(VERSO_COLORS),
+    DEFAULT_VERSO_COLOR: 'noir',
     DENSITY_LEVELS,
     DENSITY_BY_ID: byId(DENSITY_LEVELS),
     DEFAULT_DENSITY: 'maximal',

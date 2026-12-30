@@ -112,10 +112,25 @@
     // Footer, kept clear of the corner cut.
     const footer = ['Ne pas distribuer aux joueurs'];
     if (project.reference.trim()) footer.push(project.reference.trim());
+    // What tells the back apart, when it is not the plain black one.
+    const back = [];
+    if (project.versoReference) back.push(project.versoReference);
+    if (project.versoColor && project.versoColor !== C.DEFAULT_VERSO_COLOR && C.VERSO_COLOR_BY_ID[project.versoColor]) {
+      back.push(C.VERSO_COLOR_BY_ID[project.versoColor].label.toLowerCase());
+    }
+    if (back.length) footer.push('verso ' + back.join(' '));
     footer.push('graine ' + project.seed, 'encoche ' + String(notch).replace('.', ',') + ' mm');
     ctx.fillStyle = '#5b6074';
     ctx.textAlign = 'right';
-    ctx.font = '400 ' + 2.1 * k + 'px ' + C.FONTS.message;
+    let footerSize = 2.1;
+    ctx.font = '400 ' + footerSize * k + 'px ' + C.FONTS.message;
+    // A long footer is set smaller rather than run into the cut corner.
+    const room = 99 - Math.max(6, notch - 3);
+    const footerWidth = ctx.measureText(footer.join(' · ')).width / k;
+    if (footerWidth > room) {
+      footerSize = (footerSize * room) / footerWidth;
+      ctx.font = '400 ' + (footerSize * k).toFixed(2) + 'px ' + C.FONTS.message;
+    }
     ctx.fillText(footer.join(' · '), 99 * k, 145.4 * k);
 
     Sheet.finishSheet(ctx, notch, k);

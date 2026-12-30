@@ -24,6 +24,10 @@
  *    forms a digit or a curl.
  *  - There is no 0: two bowed curves that cross twice make one by chance.
  *
+ * The whole back is drawn with one ink, black or a colour (per card), and
+ * carries a short reference: its own ("A-01") or, failing that, the
+ * reference of the front.
+ *
  * Coordinates are millimetres from the upper-left corner of the BACK of the
  * card, as seen when looking at it: the cut corner is at the bottom right.
  */
@@ -36,7 +40,6 @@
   const Sheet = Chroma.Sheet;
   const { mulberry32 } = Chroma.Random;
 
-  const INK = '#15171f';
   // Cell of a digit at size 1 (mm).
   const DIGIT_W = 6.3;
   const DIGIT_H = 13;
@@ -589,12 +592,14 @@
     const k = W / PAGE.width;
     const notch = Sheet.clampNotch(project.notch);
     const content = compose(project);
+    // One ink for the whole back: the curves and the reference.
+    const ink = (C.VERSO_COLOR_BY_ID[project.versoColor] || C.VERSO_COLOR_BY_ID[C.DEFAULT_VERSO_COLOR]).color;
 
     const canvas = Sheet.createCanvas(W, H);
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = INK;
+    ctx.strokeStyle = ink;
     ctx.lineCap = 'round';
 
     ctx.lineJoin = 'round';
@@ -636,8 +641,9 @@
       });
     });
 
-    // Neutral reference, to match each back with its front.
-    const reference = project.reference.trim();
+    // Neutral reference: the one of the back or, without one, that of the
+    // front, to match each back with its front.
+    const reference = (project.versoReference || project.reference).trim();
     if (reference) {
       let size = 2.3;
       ctx.font = '700 ' + size * k + 'px ' + C.FONTS.message;
@@ -650,7 +656,7 @@
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.6 * k;
       ctx.strokeText(reference, 6 * k, 145.4 * k);
-      ctx.fillStyle = INK;
+      ctx.fillStyle = ink;
       ctx.fillText(reference, 6 * k, 145.4 * k);
     }
 
